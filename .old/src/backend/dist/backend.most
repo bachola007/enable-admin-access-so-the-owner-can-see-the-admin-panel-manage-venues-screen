@@ -1,0 +1,131 @@
+// Version: 1.0.0
+type Address__953786501 =
+  {
+    city : Text;
+    country : Text;
+    latitude : Float;
+    longitude : Float;
+    postal_code : ?Text;
+    state : Text;
+    street : Text
+  };
+type AuditEntry__849002978 =
+  {action : Text; caller : Text; details : Text; timestamp : Int};
+type Data__80296667<K, V> =
+  {var count : Nat__1040412405; kvs : [var ?(K, V)]};
+type Int__616954475 = Int;
+type Int__837511138 = Int__616954475;
+type Internal__41346355<K, V> =
+  {children : [var ?Node__1000929467<K, V>]; data : Data__80296667<K, V>};
+type Leaf__712614010<K, V> = {data : Data__80296667<K, V>};
+type LiveEvent__642836674 =
+  {
+    cover_charge : Bool;
+    dance_floor : Bool;
+    description : Text;
+    end_time : Int;
+    event_date : Int;
+    live_music : Bool;
+    start_time : Int;
+    title : Text
+  };
+type Map__222667396<K, V> = Map__912772452<K, V>;
+type Map__709709801<K, V> =
+  {var root : Node__1000929467<K, V>; var size : Nat__1040412405};
+type Map__912772452<K, V> = Map__709709801<K, V>;
+type Nat__1040412405 = Nat__920180692;
+type Nat__920180692 = Nat;
+type Node__1000929467<K, V> =
+  {#internal : Internal__41346355<K, V>; #leaf : Leaf__712614010<K, V>};
+type PushSubscription__1071553013 =
+  {auth : Text; endpoint : Text; p256dh : Text};
+type Time__298180599 = Int__837511138;
+type Time__688418391 = Time__298180599;
+type UserProfile__491224006 = {name : Text};
+type UserRole__1073662873 = {#admin; #guest; #user};
+type Venue__777836798 =
+  {
+    ac_logo : Text;
+    address : Address__953786501;
+    amenities : [Text];
+    amenities_string : Text;
+    approved : Bool;
+    contact_info : Text;
+    coordinator : Text;
+    cover_charge : Text;
+    dancing : Text;
+    date_submitted : Int;
+    description : Text;
+    drink_discounts : Text;
+    event_calendar : Text;
+    group_discount : Text;
+    highlight_quote : Text;
+    hours_of_operation : Text;
+    id : Text;
+    is_family_friendly : Bool;
+    kitchen : Text;
+    last_modified : Int;
+    latitude : Text;
+    longitude : Text;
+    map_url : Text;
+    music_genre : Text;
+    name : Text;
+    phone_number : Text;
+    rating : Float;
+    rejected : Bool;
+    submitted_by : Text;
+    ven_map_url : Text;
+    venue_status : Text;
+    venue_type : Text;
+    website : Text;
+    weekly_events : Text
+  };
+actor {
+  stable accessControlState :
+    {
+      var adminAssigned : Bool;
+      userRoles : Map__222667396<Principal, UserRole__1073662873>
+    };
+  stable auditLog :
+    {
+      var blockIndex : Nat__1040412405;
+      var blocks : [var [var ?AuditEntry__849002978]];
+      var elementIndex : Nat__1040412405
+    };
+  stable checkIntervalSeconds : Nat;
+  stable danceHalls :
+    {
+      var root : Node__1000929467<Text, Venue__777836798>;
+      var size : Nat__1040412405
+    };
+  stable firstAdminState : {var firstAdmin : ?Principal};
+  stable liveEvents :
+    {
+      var root : Node__1000929467<Text, LiveEvent__642836674>;
+      var size : Nat__1040412405
+    };
+  stable pushSubscriptions :
+    {
+      var root : Node__1000929467<Principal, PushSubscription__1071553013>;
+      var size : Nat__1040412405
+    };
+  stable radioStreamUrl : Text;
+  stable requests :
+    {
+      var blockIndex : Nat__1040412405;
+      var blocks : [var [var ?(Time__688418391, Text)]];
+      var elementIndex : Nat__1040412405
+    };
+  stable userProfiles :
+    {
+      var root : Node__1000929467<Principal, UserProfile__491224006>;
+      var size : Nat__1040412405
+    };
+  stable venueSubmissionCounts :
+    {var root : Node__1000929467<Principal, Nat>; var size : Nat__1040412405};
+  stable venues :
+    {
+      var root : Node__1000929467<Text, Venue__777836798>;
+      var size : Nat__1040412405
+    }
+};

@@ -1,0 +1,290 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: oklch(0.12 0.02 240);
+    --foreground: oklch(0.97 0.01 240);
+    --card: oklch(0.16 0.025 240);
+    --card-foreground: oklch(0.97 0.01 240);
+    --popover: oklch(0.16 0.025 240);
+    --popover-foreground: oklch(0.97 0.01 240);
+    --primary: oklch(0.72 0.18 45);
+    --primary-foreground: oklch(0.12 0.02 240);
+    --secondary: oklch(0.22 0.03 240);
+    --secondary-foreground: oklch(0.92 0.01 240);
+    --muted: oklch(0.22 0.03 240);
+    --muted-foreground: oklch(0.72 0.02 240);
+    --accent: oklch(0.65 0.2 160);
+    --accent-foreground: oklch(0.12 0.02 240);
+    --destructive: oklch(0.55 0.22 25);
+    --destructive-foreground: oklch(0.97 0.01 240);
+    --border: oklch(0.28 0.03 240);
+    --input: oklch(0.22 0.03 240);
+    --ring: oklch(0.72 0.18 45);
+    --radius: 0.75rem;
+    --success: oklch(0.65 0.2 160);
+    --warning: oklch(0.8 0.18 80);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    min-height: 100dvh;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: url("/assets/generated/mawalking-user-bg-mobile.dim_1080x1920.png");
+    background-size: cover;
+    background-position: center top;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      background-image: url("/assets/generated/mawalking-user-bg.dim_1920x1080.png");
+      background-position: center center;
+    }
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: oklch(0.08 0.02 240 / 0.45);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+    min-height: 100vh;
+  }
+}
+
+/* ============================================================
+   MARQUEE ANIMATION — CSS-only, right-to-left, seamless loop
+   Works on iOS Safari, Android Chrome, and all modern browsers.
+   
+   Technique: Two identical copies of the text are placed side
+   by side in a flex row. The animation translates from 0 to
+   -50%, which moves exactly one copy width, creating a perfect
+   seamless loop with no gap or jump.
+   ============================================================ */
+
+@keyframes marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-container {
+  overflow: hidden;
+  width: 100%;
+  position: relative;
+  /* Fade edges for polish */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.marquee-track {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-rtl var(--marquee-duration, 20s) linear infinite;
+  /* Ensure hardware acceleration on iOS Safari */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* Pause on desktop hover (touch devices use React onClick state) */
+@media (hover: hover) {
+  .marquee-track:hover {
+    animation-play-state: paused;
+  }
+}
+
+.marquee-track:focus-within {
+  animation-play-state: paused;
+}
+
+.marquee-item {
+  white-space: nowrap;
+  padding-right: var(--marquee-gap, 3rem);
+  flex-shrink: 0;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none !important;
+  }
+  .marquee-container {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .marquee-item:last-child {
+    display: none;
+  }
+}
+
+/* ============================================================
+   SHOW STATE UTILITIES
+   ============================================================ */
+
+.show-live {
+  @apply border-l-4 border-primary;
+}
+
+.show-past {
+  @apply opacity-60;
+}
+
+.show-upcoming {
+  @apply opacity-100;
+}
+
+/* ============================================================
+   SAFE AREA UTILITIES
+   ============================================================ */
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* ============================================================
+   SCROLLBAR HIDE UTILITY
+   ============================================================ */
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ============================================================
+   GLASS CARD UTILITY
+   ============================================================ */
+
+.glass-card {
+  background: oklch(0.16 0.025 240 / 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid oklch(0.35 0.04 240 / 0.5);
+}
+
+/* ============================================================
+   BUTTON INTERACTION UTILITIES
+   ============================================================ */
+
+.btn-press {
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.btn-press:active {
+  transform: scale(0.95);
+}
+
+/* ============================================================
+   LIVE PULSE ANIMATION
+   ============================================================ */
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.15);
+  }
+}
+
+.live-pulse {
+  animation: live-pulse 1.5s ease-in-out infinite;
+}
+
+/* ============================================================
+   VOLUME SLIDER CUSTOM STYLES
+   ============================================================ */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-track {
+  background: oklch(0.35 0.04 240 / 0.6);
+  height: 4px;
+  border-radius: 2px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: oklch(0.72 0.18 45);
+  margin-top: -7px;
+  box-shadow: 0 1px 4px oklch(0 0 0 / 0.4);
+}
+
+input[type="range"]::-moz-range-track {
+  background: oklch(0.35 0.04 240 / 0.6);
+  height: 4px;
+  border-radius: 2px;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: oklch(0.72 0.18 45);
+  border: none;
+  box-shadow: 0 1px 4px oklch(0 0 0 / 0.4);
+}

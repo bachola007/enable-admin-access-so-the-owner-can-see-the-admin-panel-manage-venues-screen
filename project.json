@@ -1,0 +1,26 @@
+{
+  "overview": "Mawalking Radio is a mobile-first PWA for streaming live African Rhumba music with schedule, venue discovery, and admin management.",
+  "features": [
+    "Live African Rhumba audio streaming",
+    "Now Playing marquee animation",
+    "Weekly show schedule from AzuraCast",
+    "Rhumba Near You venue discovery",
+    "Admin panel with venue approval workflow",
+    "Admin activity log viewer",
+    "Venue submission count banner",
+    "Email alerts for new venue submissions",
+    "Push notifications for track changes",
+    "PWA installable on Android and iOS"
+  ],
+  "category": "radio-streaming",
+  "tags": [
+    "radio",
+    "streaming",
+    "african-music",
+    "rhumba",
+    "pwa",
+    "admin",
+    "venues"
+  ],
+  "last_updated": "2026-05-30T00:17:07.409Z"
+}

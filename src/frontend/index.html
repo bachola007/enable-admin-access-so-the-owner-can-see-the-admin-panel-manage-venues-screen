@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://identity.ic0.app https://ic0.app https://*.ic0.app https://www.mawalkingradio.app https://www.google-analytics.com https://analytics.google.com; img-src 'self' data: https:; media-src 'self' https://www.mawalkingradio.app blob:; worker-src 'self' blob:; frame-src https://identity.ic0.app;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Mawalking Radio</title>
+    <meta name="description" content="Stream live African Rhumba music on Mawalking Radio. Install the app on your phone for the best experience." />
+    <meta name="theme-color" content="#0a1628" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mawalking Radio" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta property="og:title" content="Mawalking Radio" />
+    <meta property="og:description" content="Stream live African Rhumba music on Mawalking Radio." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/assets/generated/apple-touch-icon.dim_180x180.png" />
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-L1Q68Q5S2T"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-L1Q68Q5S2T');
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

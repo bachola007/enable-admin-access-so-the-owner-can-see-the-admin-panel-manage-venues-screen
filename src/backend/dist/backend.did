@@ -1,0 +1,160 @@
+type http_request_result = 
+ record {
+   body: blob;
+   headers: vec http_header;
+   status: nat;
+ };
+type http_header = 
+ record {
+   name: text;
+   value: text;
+ };
+type Venue = 
+ record {
+   ac_logo: text;
+   address: Address;
+   amenities: vec text;
+   amenities_string: text;
+   approved: bool;
+   contact_info: text;
+   coordinator: text;
+   cover_charge: text;
+   dancing: text;
+   date_submitted: int;
+   description: text;
+   drink_discounts: text;
+   event_calendar: text;
+   group_discount: text;
+   highlight_quote: text;
+   hours_of_operation: text;
+   id: text;
+   is_family_friendly: bool;
+   kitchen: text;
+   last_modified: int;
+   latitude: text;
+   longitude: text;
+   map_url: text;
+   music_genre: text;
+   name: text;
+   phone_number: text;
+   rating: float64;
+   rejected: bool;
+   submitted_by: text;
+   ven_map_url: text;
+   venue_status: text;
+   venue_type: text;
+   website: text;
+   weekly_events: text;
+ };
+type UserRole = 
+ variant {
+   admin;
+   guest;
+   user;
+ };
+type UserProfile = record {name: text;};
+type TransformationOutput = 
+ record {
+   body: blob;
+   headers: vec http_header;
+   status: nat;
+ };
+type TransformationInput = 
+ record {
+   context: blob;
+   response: http_request_result;
+ };
+type Time = int;
+type PushSubscription = 
+ record {
+   auth: text;
+   endpoint: text;
+   p256dh: text;
+ };
+type LiveEvent = 
+ record {
+   cover_charge: bool;
+   dance_floor: bool;
+   description: text;
+   end_time: int;
+   event_date: int;
+   live_music: bool;
+   start_time: int;
+   title: text;
+ };
+type AuditEntry = 
+ record {
+   action: text;
+   caller: text;
+   details: text;
+   timestamp: int;
+ };
+type Address = 
+ record {
+   city: text;
+   country: text;
+   latitude: float64;
+   longitude: float64;
+   postal_code: opt text;
+   state: text;
+   street: text;
+ };
+service : {
+  _initializeAccessControl: () -> ();
+  approveVenue: (venueId: text) -> ();
+  assignCallerUserRole: (user: principal, role: UserRole) -> ();
+  checkRadioStreamAvailability: () -> (bool);
+  getAllPushSubscriptions: () ->
+   (vec record {
+          principal;
+          PushSubscription;
+        }) query;
+  getAllVenues: () -> (vec Venue) query;
+  getApprovedVenues: () -> (vec Venue) query;
+  /// Admin-only query to retrieve the audit log of sensitive actions.
+  getAuditLog: () -> (vec AuditEntry) query;
+  getCallerUserProfile: () -> (opt UserProfile) query;
+  getCallerUserRole: () -> (UserRole) query;
+  getCheckIntervalSeconds: () -> (nat) query;
+  getLiveEventsToday: (latitude: float64, longitude: float64, radius:
+   float64) -> (vec LiveEvent) query;
+  /// Returns the number of venue submissions made by the calling principal.
+  getMySubmissionCount: () -> (nat) query;
+  getPendingVenues: () -> (vec Venue) query;
+  getPushSubscription: () -> (opt PushSubscription) query;
+  getPushSubscriptionState: () -> (bool) query;
+  getRadioStreamUrl: () -> (text) query;
+  getRequests: () -> (vec record {
+                            Time;
+                            text;
+                          }) query;
+  getSchedule: () -> (text);
+  getUserProfile: (user: principal) -> (opt UserProfile) query;
+  getVenueByCoordinates: (lat: text, long: text) ->
+   (record {
+      message: text;
+      venues: vec Venue;
+    }) query;
+  getVenueByName: (venueName: text) ->
+   (record {
+      message: text;
+      venues: vec Venue;
+    }) query;
+  getVenueInfoMessage: () -> (text) query;
+  getVenuesByLocationSorted: (latitude: float64, longitude: float64, radius:
+   float64) -> (vec Venue) query;
+  /// Immediate connectivity ping — returns true with zero computation.
+  /// Called by the frontend on startup to verify backend reachability.
+  healthCheck: () -> (bool) query;
+  isCallerAdmin: () -> (bool) query;
+  rejectVenue: (venueId: text) -> ();
+  removeVenue: (venueId: text) -> ();
+  requestAdminRole: () -> ();
+  resetAndClaimAdmin: () -> ();
+  saveCallerUserProfile: (profile: UserProfile) -> ();
+  saveRequest: (requestText: text) -> ();
+  storePushSubscription: (endpoint: text, auth: text, p256dh: text) -> ();
+  submitVenue: (venue: Venue) -> ();
+  transform: (input: TransformationInput) -> (TransformationOutput) query;
+  updateVenue: (venueId: text, updatedVenue: Venue) -> ();
+}
