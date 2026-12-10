@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as audioManager from "../audio/audioManager";
+import { isExternalInterruption } from "./usePhoneCallInterruption";
 
 interface UseStreamInterruptionRecoveryProps {
   /** Legacy prop kept for API compatibility — audioManager is used directly */
@@ -58,7 +59,6 @@ export function useStreamInterruptionRecovery({
     onRecoveryErrorRef.current = onRecoveryError;
   }, [onRecoveryError]);
 
-  // biome-ignore lint/correctness/noUnusedVariables: registered once intentionally
   useEffect(() => {
     const audio = audioManager.getElement();
 
@@ -193,6 +193,10 @@ export function useStreamInterruptionRecovery({
 
     // -----------------------------------------------------------------------
     // pause — unexpected pause (interruption) → attempt resume after 500 ms
+    //
+    // NOTE: If usePhoneCallInterruption has flagged an external interruption
+    // (e.g. incoming phone call), that hook owns the resume path. We skip the
+    // 500ms retry here to avoid fighting it.
     // -----------------------------------------------------------------------
     let pauseResumeTimer: ReturnType<typeof setTimeout> | null = null;
     const handlePause = () => {
@@ -204,9 +208,20 @@ export function useStreamInterruptionRecovery({
       }
       if (document.hidden) return;
 
+      // Defer to usePhoneCallInterruption when a system-level interruption
+      // (phone call, audio focus loss) is responsible for the pause.
+      if (isExternalInterruption()) {
+        console.log(
+          "[Recovery] Pause from external interruption — deferring to PhoneCallInterruption hook",
+        );
+        return;
+      }
+
       if (pauseResumeTimer) clearTimeout(pauseResumeTimer);
       pauseResumeTimer = setTimeout(() => {
         pauseResumeTimer = null;
+        // Re-check: if an interruption started during the 500ms window, back off
+        if (isExternalInterruption()) return;
         if (audio.paused && userWantsToPlayRef.current) {
           audio.play().catch((err: Error) => {
             console.warn("[Recovery] Pause-resume failed:", err.message);

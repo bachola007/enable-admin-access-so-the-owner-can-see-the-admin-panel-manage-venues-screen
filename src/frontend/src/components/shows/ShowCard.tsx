@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import React from "react";
+import { useMemo } from "react";
 import type { Show } from "../../types/schedule";
 import { getShowTimeState } from "../../utils/showTimeState";
 import LiveBadge from "../status/LiveBadge";
@@ -8,14 +8,20 @@ interface ShowCardProps {
   show: Show;
   now: Date;
   onClick?: () => void;
+  itemIndex?: number;
 }
 
-export default function ShowCard({ show, now, onClick }: ShowCardProps) {
+export default function ShowCard({
+  show,
+  now,
+  onClick,
+  itemIndex = 0,
+}: ShowCardProps) {
   const timeState = getShowTimeState(show, now);
   const isLive = timeState === "live" || show.isLive;
   const isPast = timeState === "past";
 
-  const displayTime = React.useMemo(() => {
+  const displayTime = useMemo(() => {
     if (show.startTime instanceof Date && show.endTime instanceof Date) {
       const formatOpts: Intl.DateTimeFormatOptions = {
         hour: "numeric",
@@ -51,6 +57,7 @@ export default function ShowCard({ show, now, onClick }: ShowCardProps) {
         ${isPast ? "show-past" : ""}
       `}
       aria-label={`${show.title}${isLive ? ", currently live" : ""}`}
+      data-ocid={`schedule.show.item.${itemIndex + 1}`}
     >
       <div className="flex gap-3 p-3">
         {/* Show Image */}
@@ -72,7 +79,7 @@ export default function ShowCard({ show, now, onClick }: ShowCardProps) {
           <div className="flex items-start justify-between gap-2 mb-1">
             <h3
               className={`text-sm font-semibold leading-tight ${
-                isPast ? "text-zinc-300" : "text-white"
+                isPast ? "text-muted-foreground" : "text-foreground"
               } line-clamp-2`}
             >
               {show.title}
@@ -81,14 +88,14 @@ export default function ShowCard({ show, now, onClick }: ShowCardProps) {
           </div>
 
           {show.description && (
-            <p className="text-xs text-zinc-300 line-clamp-2 mb-2">
+            <p className="text-xs text-muted-foreground line-clamp-2 mb-2">
               {show.description}
             </p>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             {displayTime && (
-              <span className="flex items-center gap-1 text-xs text-zinc-300">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Clock className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
                 {displayTime}
               </span>

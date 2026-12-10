@@ -63,11 +63,15 @@ export default function TrackNotification({
         <Icon className="w-5 h-5" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-300 mb-0.5">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">
           {label}
         </p>
-        <p className="text-sm font-semibold text-white truncate">{title}</p>
-        {artist && <p className="text-xs text-zinc-300 truncate">{artist}</p>}
+        <p className="text-sm font-semibold text-foreground truncate">
+          {title}
+        </p>
+        {artist && (
+          <p className="text-xs text-muted-foreground truncate">{artist}</p>
+        )}
       </div>
       {onDismiss && (
         <button
@@ -79,7 +83,7 @@ export default function TrackNotification({
           className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
           aria-label="Dismiss notification"
         >
-          <X className="w-4 h-4 text-zinc-300" />
+          <X className="w-4 h-4 text-muted-foreground" />
         </button>
       )}
     </output>

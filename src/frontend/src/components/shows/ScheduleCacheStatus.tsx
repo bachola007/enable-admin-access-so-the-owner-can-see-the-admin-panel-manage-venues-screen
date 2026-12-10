@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Clock, Database, RefreshCw } from "lucide-react";
+import { AlertCircle, Database, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface ScheduleCacheStatusProps {
@@ -39,14 +39,17 @@ export default function ScheduleCacheStatus({
   };
 
   return (
-    <Alert className="bg-yellow-500/10 border-yellow-500/30 mb-4">
-      <AlertCircle className="h-4 w-4 text-yellow-500" />
-      <AlertTitle className="text-yellow-200 flex items-center gap-2">
+    <Alert
+      className="bg-warning/10 border-warning/30 mb-4"
+      data-ocid="schedule.cache_status"
+    >
+      <AlertCircle className="h-4 w-4 text-warning" />
+      <AlertTitle className="text-warning flex items-center gap-2">
         <Database className="w-4 h-4" />
         Using Cached Data
       </AlertTitle>
       <AlertDescription className="mt-2 space-y-2">
-        <div className="text-sm text-yellow-200/90">
+        <div className="text-sm text-warning/90">
           <p>
             Unable to fetch latest schedule from API. Showing cached data
             {cacheAge ? ` from ${cacheAge}` : ""}.
@@ -63,12 +66,13 @@ export default function ScheduleCacheStatus({
             onClick={handleRefresh}
             variant="outline"
             size="sm"
-            className="bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-200 border-yellow-500/30 touch-manipulation"
+            className="bg-warning/20 hover:bg-warning/30 text-warning border-warning/30 touch-manipulation"
+            data-ocid="schedule.cache_status.refresh_button"
           >
             <RefreshCw className="w-3 h-3 mr-1" />
             Retry
           </Button>
-          <span className="text-xs text-yellow-200/60">
+          <span className="text-xs text-warning/80">
             Check browser console for detailed logs
           </span>
         </div>

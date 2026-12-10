@@ -82,7 +82,7 @@ export default function ShareButton({
                   className="w-5 h-5 text-accent"
                   aria-hidden="true"
                 />
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-foreground">
                   Share & Install
                 </h3>
               </div>
@@ -92,14 +92,14 @@ export default function ShareButton({
                 className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
                 aria-label="Close"
               >
-                <X className="w-4 h-4 text-zinc-300" />
+                <X className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
 
-            <p className="text-sm text-zinc-300 mb-1">
+            <p className="text-sm text-muted-foreground mb-1">
               Share this link to invite friends to listen and install the app:
             </p>
-            <p className="text-xs text-zinc-400 mb-4 break-all font-mono bg-white/5 rounded-lg px-3 py-2 border border-white/10">
+            <p className="text-xs text-muted-foreground mb-4 break-all font-mono bg-white/5 rounded-lg px-3 py-2 border border-white/10">
               {shareUrl}
             </p>
 
@@ -107,7 +107,7 @@ export default function ShareButton({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="w-full flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-accent text-white font-semibold text-sm transition-all duration-200 btn-press hover:bg-accent/90"
+                className="w-full flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-accent text-accent-foreground font-semibold text-sm transition-all duration-200 btn-press hover:bg-accent/90"
               >
                 {copied ? (
                   <>
@@ -122,7 +122,7 @@ export default function ShareButton({
                 )}
               </button>
 
-              <p className="text-center text-xs text-zinc-500 pt-1">
+              <p className="text-center text-xs text-muted-foreground pt-1">
                 Recipients can open the link in Chrome (Android) or Safari
                 (iPhone) to install the app
               </p>

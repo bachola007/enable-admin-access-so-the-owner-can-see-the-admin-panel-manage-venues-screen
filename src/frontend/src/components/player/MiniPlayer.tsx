@@ -59,10 +59,10 @@ export default function MiniPlayer({
           >
             <TrackTitleMarquee
               title={trackTitle}
-              className="text-sm font-semibold text-white"
+              className="text-sm font-semibold text-foreground"
               speed={50}
             />
-            <p className="text-xs text-zinc-300 truncate mt-0.5">
+            <p className="text-xs text-muted-foreground truncate mt-0.5">
               {artistName}
             </p>
           </button>
@@ -78,9 +78,9 @@ export default function MiniPlayer({
             aria-label={isPlaying ? "Pause" : "Play"}
           >
             {isPlaying ? (
-              <Pause className="w-5 h-5 text-white fill-white" />
+              <Pause className="w-5 h-5 text-primary-foreground fill-primary-foreground" />
             ) : (
-              <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+              <Play className="w-5 h-5 text-primary-foreground fill-primary-foreground ml-0.5" />
             )}
           </button>
         </div>

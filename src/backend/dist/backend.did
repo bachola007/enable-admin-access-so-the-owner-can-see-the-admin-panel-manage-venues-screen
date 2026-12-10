@@ -1,14 +1,3 @@
-type http_request_result = 
- record {
-   body: blob;
-   headers: vec http_header;
-   status: nat;
- };
-type http_header = 
- record {
-   name: text;
-   value: text;
- };
 type Venue = 
  record {
    ac_logo: text;
@@ -46,6 +35,15 @@ type Venue =
    website: text;
    weekly_events: text;
  };
+type Value = 
+ variant {
+   "bool": bool;
+   float: float64;
+   "int": int;
+   "nat": nat;
+   "null";
+   "text": text;
+ };
 type UserRole = 
  variant {
    admin;
@@ -56,20 +54,34 @@ type UserProfile = record {name: text;};
 type TransformationOutput = 
  record {
    body: blob;
-   headers: vec http_header;
+   headers: vec HttpHeader;
    status: nat;
  };
 type TransformationInput = 
  record {
    context: blob;
-   response: http_request_result;
+   response: HttpRequestResult;
+ };
+type TrackInfo = 
+ record {
+   albumArt: opt text;
+   artist: text;
+   id: text;
+   title: text;
  };
 type Time = int;
+type Result = 
+ record {
+   hasMore: bool;
+   rows: vec vec Cell;
+ };
 type PushSubscription = 
  record {
    auth: text;
+   createdAt: int;
    endpoint: text;
    p256dh: text;
+   status: text;
  };
 type LiveEvent = 
  record {
@@ -81,6 +93,22 @@ type LiveEvent =
    live_music: bool;
    start_time: int;
    title: text;
+ };
+type HttpRequestResult = 
+ record {
+   body: blob;
+   headers: vec HttpHeader;
+   status: nat;
+ };
+type HttpHeader = 
+ record {
+   name: text;
+   value: text;
+ };
+type Cell = 
+ record {
+   name: text;
+   value: Value;
  };
 type AuditEntry = 
  record {
@@ -103,24 +131,29 @@ service : {
   _initializeAccessControl: () -> ();
   approveVenue: (venueId: text) -> ();
   assignCallerUserRole: (user: principal, role: UserRole) -> ();
+  checkIsAdmin: () -> (bool) query;
   checkRadioStreamAvailability: () -> (bool);
+  execute: (qJson: text) -> (Result) query;
   getAllPushSubscriptions: () ->
    (vec record {
           principal;
           PushSubscription;
         }) query;
   getAllVenues: () -> (vec Venue) query;
+  getApiDoc: () -> (text) query;
   getApprovedVenues: () -> (vec Venue) query;
   /// Admin-only query to retrieve the audit log of sensitive actions.
   getAuditLog: () -> (vec AuditEntry) query;
   getCallerUserProfile: () -> (opt UserProfile) query;
   getCallerUserRole: () -> (UserRole) query;
   getCheckIntervalSeconds: () -> (nat) query;
+  getCurrentTrack: () -> (opt TrackInfo) query;
   getLiveEventsToday: (latitude: float64, longitude: float64, radius:
    float64) -> (vec LiveEvent) query;
   /// Returns the number of venue submissions made by the calling principal.
   getMySubmissionCount: () -> (nat) query;
   getPendingVenues: () -> (vec Venue) query;
+  getPushEnabled: () -> (bool) query;
   getPushSubscription: () -> (opt PushSubscription) query;
   getPushSubscriptionState: () -> (bool) query;
   getRadioStreamUrl: () -> (text) query;
@@ -130,6 +163,7 @@ service : {
                           }) query;
   getSchedule: () -> (text);
   getUserProfile: (user: principal) -> (opt UserProfile) query;
+  getVapidPublicKey: () -> (text);
   getVenueByCoordinates: (lat: text, long: text) ->
    (record {
       message: text;
@@ -141,6 +175,7 @@ service : {
       venues: vec Venue;
     }) query;
   getVenueInfoMessage: () -> (text) query;
+  getVenueSubmissionCount: (user: principal) -> (nat) query;
   getVenuesByLocationSorted: (latitude: float64, longitude: float64, radius:
    float64) -> (vec Venue) query;
   /// Immediate connectivity ping — returns true with zero computation.
@@ -148,13 +183,16 @@ service : {
   healthCheck: () -> (bool) query;
   isCallerAdmin: () -> (bool) query;
   rejectVenue: (venueId: text) -> ();
+  removePushSubscription: () -> ();
   removeVenue: (venueId: text) -> ();
-  requestAdminRole: () -> ();
-  resetAndClaimAdmin: () -> ();
   saveCallerUserProfile: (profile: UserProfile) -> ();
   saveRequest: (requestText: text) -> ();
+  schema: () -> (text) query;
+  sendTestPush: () -> ();
+  setPushEnabled: (enabled: bool) -> ();
   storePushSubscription: (endpoint: text, auth: text, p256dh: text) -> ();
   submitVenue: (venue: Venue) -> ();
   transform: (input: TransformationInput) -> (TransformationOutput) query;
+  triggerTrackCheck: () -> ();
   updateVenue: (venueId: text, updatedVenue: Venue) -> ();
 }

@@ -123,8 +123,10 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mb-4">
           <CheckCircle className="w-8 h-8 text-primary" aria-hidden="true" />
         </div>
-        <h2 className="text-xl font-bold text-white mb-2">Venue Submitted!</h2>
-        <p className="text-zinc-300 text-sm mb-6">
+        <h2 className="text-xl font-bold text-foreground mb-2">
+          Venue Submitted!
+        </h2>
+        <p className="text-muted-foreground text-sm mb-6">
           Your venue has been submitted for review. We'll approve it shortly.
         </p>
         <button
@@ -148,9 +150,9 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
           className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary hover:bg-secondary/80 transition-colors btn-press focus:outline-none focus:ring-2 focus:ring-primary"
           aria-label="Go back"
         >
-          <ChevronLeft className="w-5 h-5 text-white" aria-hidden="true" />
+          <ChevronLeft className="w-5 h-5 text-foreground" aria-hidden="true" />
         </button>
-        <h1 className="text-xl font-bold text-white">Submit a Venue</h1>
+        <h1 className="text-xl font-bold text-foreground">Submit a Venue</h1>
       </div>
 
       {/* Submission Count Banner */}
@@ -215,7 +217,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div>
           <label
             htmlFor="venue-name"
-            className="block text-xs font-bold text-zinc-300 uppercase tracking-wide mb-1.5"
+            className="block text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5"
           >
             Venue Name *
           </label>
@@ -226,11 +228,11 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
             value={form.name}
             onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             placeholder="e.g. Club Rhumba"
-            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             disabled={limitReached}
           />
           {errors.name && (
-            <p className="mt-1 text-xs text-red-400" role="alert">
+            <p className="mt-1 text-xs text-destructive" role="alert">
               {errors.name}
             </p>
           )}
@@ -240,7 +242,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div>
           <label
             htmlFor="venue-desc"
-            className="block text-xs font-bold text-zinc-300 uppercase tracking-wide mb-1.5"
+            className="block text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5"
           >
             Description
           </label>
@@ -252,11 +254,11 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
             }
             placeholder="Describe the venue..."
             rows={3}
-            className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+            className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
             disabled={limitReached}
           />
           {errors.description && (
-            <p className="mt-1 text-xs text-red-400" role="alert">
+            <p className="mt-1 text-xs text-destructive" role="alert">
               {errors.description}
             </p>
           )}
@@ -264,7 +266,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
 
         {/* Address */}
         <div>
-          <p className="text-xs font-bold text-zinc-300 uppercase tracking-wide mb-2">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">
             Address *
           </p>
           <div className="space-y-2">
@@ -276,7 +278,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
                 setForm((p) => ({ ...p, street: e.target.value }))
               }
               placeholder="Street address"
-              className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               disabled={limitReached}
             />
             <div className="flex gap-2">
@@ -288,7 +290,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
                   setForm((p) => ({ ...p, city: e.target.value }))
                 }
                 placeholder="City"
-                className="flex-1 h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="flex-1 h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 disabled={limitReached}
               />
               <input
@@ -299,7 +301,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
                   setForm((p) => ({ ...p, state: e.target.value }))
                 }
                 placeholder="State"
-                className="w-20 h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-20 h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 disabled={limitReached}
               />
             </div>
@@ -310,7 +312,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div>
           <label
             htmlFor="venue-phone"
-            className="block text-xs font-bold text-zinc-300 uppercase tracking-wide mb-1.5"
+            className="block text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5"
           >
             Phone Number
           </label>
@@ -320,11 +322,11 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
             value={form.phone}
             onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
             placeholder="+1 (555) 000-0000"
-            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             disabled={limitReached}
           />
           {errors.phone && (
-            <p className="mt-1 text-xs text-red-400" role="alert">
+            <p className="mt-1 text-xs text-destructive" role="alert">
               {errors.phone}
             </p>
           )}
@@ -334,7 +336,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div>
           <label
             htmlFor="venue-website"
-            className="block text-xs font-bold text-zinc-300 uppercase tracking-wide mb-1.5"
+            className="block text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5"
           >
             Website
           </label>
@@ -346,11 +348,11 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
               setForm((p) => ({ ...p, website: e.target.value }))
             }
             placeholder="https://..."
-            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             disabled={limitReached}
           />
           {errors.website && (
-            <p className="mt-1 text-xs text-red-400" role="alert">
+            <p className="mt-1 text-xs text-destructive" role="alert">
               {errors.website}
             </p>
           )}
@@ -360,7 +362,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div>
           <label
             htmlFor="venue-hours"
-            className="block text-xs font-bold text-zinc-300 uppercase tracking-wide mb-1.5"
+            className="block text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5"
           >
             Hours of Operation
           </label>
@@ -370,7 +372,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
             value={form.hours}
             onChange={(e) => setForm((p) => ({ ...p, hours: e.target.value }))}
             placeholder="e.g. Mon-Fri 6pm-2am"
-            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             disabled={limitReached}
           />
         </div>
@@ -379,7 +381,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
         <div>
           <label
             htmlFor="venue-genre"
-            className="block text-xs font-bold text-zinc-300 uppercase tracking-wide mb-1.5"
+            className="block text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1.5"
           >
             Music Genre
           </label>
@@ -389,14 +391,14 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
             value={form.genre}
             onChange={(e) => setForm((p) => ({ ...p, genre: e.target.value }))}
             placeholder="e.g. Rhumba, Soukous"
-            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             disabled={limitReached}
           />
         </div>
 
         {/* Amenities */}
         <div>
-          <p className="text-xs font-bold text-zinc-300 uppercase tracking-wide mb-2">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">
             Amenities
           </p>
           <div className="flex flex-wrap gap-2">
@@ -411,7 +413,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
                   className={`min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 btn-press ${
                     selected
                       ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-zinc-300 hover:text-white"
+                      : "bg-secondary text-muted-foreground hover:text-foreground"
                   } ${limitReached ? "opacity-50 cursor-not-allowed" : ""}`}
                   aria-pressed={selected}
                 >
@@ -443,7 +445,7 @@ export default function VenueSubmitScreen({ onBack }: VenueSubmitScreenProps) {
               }`}
             />
           </button>
-          <span className="text-sm text-white">Family Friendly</span>
+          <span className="text-sm text-foreground">Family Friendly</span>
         </div>
 
         {/* Submit */}

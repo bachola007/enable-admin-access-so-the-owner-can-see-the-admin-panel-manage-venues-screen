@@ -7,33 +7,18 @@ export interface None {
     __kind__: "None";
 }
 export type Option<T> = Some<T> | None;
-export interface http_header {
-    value: string;
-    name: string;
-}
-export interface Address {
-    latitude: number;
-    street: string;
-    country: string;
-    city: string;
-    postal_code?: string;
-    state: string;
-    longitude: number;
-}
 export interface TransformationOutput {
     status: bigint;
     body: Uint8Array;
-    headers: Array<http_header>;
+    headers: Array<HttpHeader>;
 }
 export type Time = bigint;
 export interface PushSubscription {
+    status: string;
     endpoint: string;
     auth: string;
+    createdAt: bigint;
     p256dh: string;
-}
-export interface TransformationInput {
-    context: Uint8Array;
-    response: http_request_result;
 }
 export interface Venue {
     id: string;
@@ -71,6 +56,39 @@ export interface Venue {
     submitted_by: string;
     coordinator: string;
 }
+export interface HttpRequestResult {
+    status: bigint;
+    body: Uint8Array;
+    headers: Array<HttpHeader>;
+}
+export interface AuditEntry {
+    action: string;
+    timestamp: bigint;
+    details: string;
+    caller: string;
+}
+export interface HttpHeader {
+    value: string;
+    name: string;
+}
+export interface TrackInfo {
+    id: string;
+    albumArt?: string;
+    title: string;
+    artist: string;
+}
+export interface Result {
+    hasMore: boolean;
+    rows: Array<Array<Cell>>;
+}
+export interface Cell {
+    value: Value;
+    name: string;
+}
+export interface TransformationInput {
+    context: Uint8Array;
+    response: HttpRequestResult;
+}
 export interface LiveEvent {
     title: string;
     dance_floor: boolean;
@@ -81,19 +99,36 @@ export interface LiveEvent {
     cover_charge: boolean;
     event_date: bigint;
 }
-export interface AuditEntry {
-    action: string;
-    timestamp: bigint;
-    details: string;
-    caller: string;
-}
+export type Value = {
+    __kind__: "int";
+    int: bigint;
+} | {
+    __kind__: "nat";
+    nat: bigint;
+} | {
+    __kind__: "float";
+    float: number;
+} | {
+    __kind__: "bool";
+    bool: boolean;
+} | {
+    __kind__: "null";
+    null: null;
+} | {
+    __kind__: "text";
+    text: string;
+};
 export interface UserProfile {
     name: string;
 }
-export interface http_request_result {
-    status: bigint;
-    body: Uint8Array;
-    headers: Array<http_header>;
+export interface Address {
+    latitude: number;
+    street: string;
+    country: string;
+    city: string;
+    postal_code?: string;
+    state: string;
+    longitude: number;
 }
 export enum UserRole {
     admin = "admin",
@@ -103,9 +138,12 @@ export enum UserRole {
 export interface backendInterface {
     approveVenue(venueId: string): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
+    checkIsAdmin(): Promise<boolean>;
     checkRadioStreamAvailability(): Promise<boolean>;
+    execute(qJson: string): Promise<Result>;
     getAllPushSubscriptions(): Promise<Array<[Principal, PushSubscription]>>;
     getAllVenues(): Promise<Array<Venue>>;
+    getApiDoc(): Promise<string>;
     getApprovedVenues(): Promise<Array<Venue>>;
     /**
      * / Admin-only query to retrieve the audit log of sensitive actions.
@@ -114,18 +152,21 @@ export interface backendInterface {
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
     getCheckIntervalSeconds(): Promise<bigint>;
+    getCurrentTrack(): Promise<TrackInfo | null>;
     getLiveEventsToday(latitude: number, longitude: number, radius: number): Promise<Array<LiveEvent>>;
     /**
      * / Returns the number of venue submissions made by the calling principal.
      */
     getMySubmissionCount(): Promise<bigint>;
     getPendingVenues(): Promise<Array<Venue>>;
+    getPushEnabled(): Promise<boolean>;
     getPushSubscription(): Promise<PushSubscription | null>;
     getPushSubscriptionState(): Promise<boolean>;
     getRadioStreamUrl(): Promise<string>;
     getRequests(): Promise<Array<[Time, string]>>;
     getSchedule(): Promise<string>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
+    getVapidPublicKey(): Promise<string>;
     getVenueByCoordinates(lat: string, long: string): Promise<{
         message: string;
         venues: Array<Venue>;
@@ -135,6 +176,7 @@ export interface backendInterface {
         venues: Array<Venue>;
     }>;
     getVenueInfoMessage(): Promise<string>;
+    getVenueSubmissionCount(user: Principal): Promise<bigint>;
     getVenuesByLocationSorted(latitude: number, longitude: number, radius: number): Promise<Array<Venue>>;
     /**
      * / Immediate connectivity ping — returns true with zero computation.
@@ -143,13 +185,16 @@ export interface backendInterface {
     healthCheck(): Promise<boolean>;
     isCallerAdmin(): Promise<boolean>;
     rejectVenue(venueId: string): Promise<void>;
+    removePushSubscription(): Promise<void>;
     removeVenue(venueId: string): Promise<void>;
-    requestAdminRole(): Promise<void>;
-    resetAndClaimAdmin(): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
     saveRequest(requestText: string): Promise<void>;
+    schema(): Promise<string>;
+    sendTestPush(): Promise<void>;
+    setPushEnabled(enabled: boolean): Promise<void>;
     storePushSubscription(endpoint: string, auth: string, p256dh: string): Promise<void>;
     submitVenue(venue: Venue): Promise<void>;
     transform(input: TransformationInput): Promise<TransformationOutput>;
+    triggerTrackCheck(): Promise<void>;
     updateVenue(venueId: string, updatedVenue: Venue): Promise<void>;
 }

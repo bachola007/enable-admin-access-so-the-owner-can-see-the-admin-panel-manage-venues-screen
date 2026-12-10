@@ -17,10 +17,14 @@ export default function RequestForm({ onClose }: RequestFormProps) {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!actor) return;
+    if (!actor) {
+      setSubmitError("Backend not available. Please try again later.");
+      return;
+    }
 
     const requestText = [
       `Type: ${requestType}`,
@@ -32,12 +36,13 @@ export default function RequestForm({ onClose }: RequestFormProps) {
       .join(" | ");
 
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await actor.saveRequest(requestText);
       setSubmitted(true);
       setTimeout(onClose, 2000);
     } catch {
-      // Handle error silently
+      setSubmitError("Failed to send request. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +52,9 @@ export default function RequestForm({ onClose }: RequestFormProps) {
     <div
       className="fixed inset-0 z-50 flex items-end justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={onClose}
-      onKeyDown={(e) => e.key === "Escape" && onClose()}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
       role="presentation"
     >
       <div
@@ -55,36 +62,45 @@ export default function RequestForm({ onClose }: RequestFormProps) {
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
         role="presentation"
+        data-ocid="request_form.dialog"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-border/50">
           <div className="flex items-center gap-2">
             <Music className="w-5 h-5 text-primary" aria-hidden="true" />
-            <h2 className="text-base font-bold text-white">Request a Song</h2>
+            <h2 className="text-base font-bold text-foreground">
+              Request a Song
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
+            data-ocid="request_form.close_button"
             className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
             aria-label="Close"
           >
-            <X className="w-4 h-4 text-zinc-300" />
+            <X className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
 
         {submitted ? (
-          <div className="px-5 py-8 text-center">
+          <div
+            className="px-5 py-8 text-center"
+            data-ocid="request_form.success_state"
+          >
             <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
               <Send className="w-6 h-6 text-primary" />
             </div>
-            <p className="text-white font-semibold mb-1">Request Sent!</p>
-            <p className="text-zinc-300 text-sm">We'll try to play it soon.</p>
+            <p className="text-foreground font-semibold mb-1">Request Sent!</p>
+            <p className="text-muted-foreground text-sm">
+              We'll try to play it soon.
+            </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
             {/* Request Type */}
             <div>
-              <span className="block text-xs font-semibold text-zinc-300 uppercase tracking-wide mb-2">
+              <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                 Request Type
               </span>
               <div className="flex gap-2">
@@ -93,14 +109,16 @@ export default function RequestForm({ onClose }: RequestFormProps) {
                     key={type}
                     type="button"
                     onClick={() => setRequestType(type)}
+                    data-ocid={`request_form.type.${type}`}
+                    aria-pressed={requestType === type}
                     className={`
-                      flex-1 min-h-[44px] rounded-lg text-sm font-medium capitalize transition-all duration-200 btn-press
-                      ${
-                        requestType === type
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-secondary text-zinc-300 hover:text-white hover:bg-secondary/80"
-                      }
-                    `}
+                        flex-1 min-h-[44px] rounded-lg text-sm font-medium capitalize transition-all duration-200 btn-press
+                        ${
+                          requestType === type
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                        }
+                      `}
                   >
                     {type}
                   </button>
@@ -112,7 +130,7 @@ export default function RequestForm({ onClose }: RequestFormProps) {
             <div>
               <label
                 htmlFor="song-title"
-                className="block text-xs font-semibold text-zinc-300 uppercase tracking-wide mb-1.5"
+                className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5"
               >
                 Song Title
               </label>
@@ -122,7 +140,8 @@ export default function RequestForm({ onClose }: RequestFormProps) {
                 value={songTitle}
                 onChange={(e) => setSongTitle(e.target.value)}
                 placeholder="Enter song title..."
-                className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                data-ocid="request_form.song_title.input"
+                className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -130,7 +149,7 @@ export default function RequestForm({ onClose }: RequestFormProps) {
             <div>
               <label
                 htmlFor="artist-name"
-                className="block text-xs font-semibold text-zinc-300 uppercase tracking-wide mb-1.5"
+                className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5"
               >
                 Artist Name
               </label>
@@ -140,7 +159,8 @@ export default function RequestForm({ onClose }: RequestFormProps) {
                 value={artistName}
                 onChange={(e) => setArtistName(e.target.value)}
                 placeholder="Enter artist name..."
-                className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                data-ocid="request_form.artist_name.input"
+                className="w-full h-11 px-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -148,7 +168,7 @@ export default function RequestForm({ onClose }: RequestFormProps) {
             <div>
               <label
                 htmlFor="request-message"
-                className="block text-xs font-semibold text-zinc-300 uppercase tracking-wide mb-1.5"
+                className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5"
               >
                 Message (optional)
               </label>
@@ -158,26 +178,42 @@ export default function RequestForm({ onClose }: RequestFormProps) {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Any special message..."
                 rows={2}
-                className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                data-ocid="request_form.message.textarea"
+                className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
               />
             </div>
+
+            {/* Error */}
+            {submitError && (
+              <div
+                className="text-xs text-destructive"
+                data-ocid="request_form.error_state"
+              >
+                {submitError}
+              </div>
+            )}
 
             {/* Submit */}
             <div className="flex gap-3 pt-1 pb-1">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 min-h-[44px] rounded-xl bg-secondary text-zinc-300 font-semibold text-sm hover:text-white hover:bg-secondary/80 transition-all duration-200 btn-press"
+                data-ocid="request_form.cancel_button"
+                className="flex-1 min-h-[44px] rounded-xl bg-secondary text-muted-foreground font-semibold text-sm hover:text-foreground hover:bg-secondary/80 transition-all duration-200 btn-press"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || (!songTitle && !artistName)}
+                data-ocid="request_form.submit_button"
                 className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-semibold text-sm transition-all duration-200 btn-press disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {submitting ? (
-                  <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  <span
+                    className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <>
                     <Send className="w-4 h-4" aria-hidden="true" />

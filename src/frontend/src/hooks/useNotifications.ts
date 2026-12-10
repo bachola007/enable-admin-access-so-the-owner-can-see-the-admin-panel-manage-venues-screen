@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface NowPlayingData {
   now_playing?: {
@@ -25,9 +25,10 @@ interface NotificationInfo {
 }
 
 /**
- * Register Periodic Background Sync so the service worker can poll the
- * now-playing API and show notifications even when the app is fully closed.
- * Works on Android Chrome with the app installed as a PWA.
+ * Register Periodic Background Sync as a fallback so the service worker can
+ * still check for track changes when the app is closed. The server is now the
+ * primary mechanism (it detects track changes and sends pushes); this is only
+ * a fallback for platforms that support it.
  */
 async function registerPeriodicBackgroundSync() {
   if (!("serviceWorker" in navigator)) return;
@@ -39,56 +40,13 @@ async function registerPeriodicBackgroundSync() {
       await registration.periodicSync.register("check-now-playing", {
         minInterval: 5 * 60 * 1000, // 5 minutes (minimum allowed)
       });
-      console.log("[Notifications] Periodic background sync registered");
+      console.log(
+        "[Notifications] Periodic background sync registered (fallback)",
+      );
     }
   } catch (err) {
     // Not available on all platforms — iOS and some browsers don't support it
     console.warn("[Notifications] Periodic sync not available:", err);
-  }
-}
-
-/**
- * Show a notification via the Service Worker so it fires even when
- * the page is backgrounded or the screen is locked.
- */
-async function showSwNotification(
-  title: string,
-  body: string,
-  icon: string,
-  tag: string,
-) {
-  try {
-    if (!("serviceWorker" in navigator)) return;
-    const registration = await navigator.serviceWorker.ready;
-    await registration.showNotification(title, {
-      body,
-      icon,
-      badge: "/assets/generated/mawalking-icon-192.dim_192x192.png",
-      tag,
-      requireInteraction: false,
-    });
-    // Also tell the SW the current track so it can compare on next sync
-    if (navigator.serviceWorker.controller) {
-      const trackTitle = body.split(" - ")[0];
-      const trackArtist = body.includes(" - ") ? body.split(" - ")[1] : "";
-      navigator.serviceWorker.controller.postMessage({
-        type: "TRACK_UPDATE",
-        title: trackTitle,
-        artist: trackArtist,
-        art: icon,
-      });
-    }
-  } catch (err) {
-    console.warn("[Notifications] SW showNotification failed:", err);
-    // Fallback to legacy Notification API (foreground only)
-    if ("Notification" in window && Notification.permission === "granted") {
-      try {
-        const n = new Notification(title, { body, icon, tag });
-        setTimeout(() => n.close(), 5000);
-      } catch (_) {
-        // ignore
-      }
-    }
   }
 }
 
@@ -100,9 +58,10 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
     useState<NotificationPermission>("default");
   const previousTrackRef = useRef<string>("");
   const previousShowTypeRef = useRef<string>("");
-  const notificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const notificationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const permissionRequestedRef = useRef(false);
-  const lastNotificationTimeRef = useRef<number>(0);
 
   // Sync permission state
   useEffect(() => {
@@ -114,7 +73,7 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
   const requestPermission = async () => {
     if (!("Notification" in window)) return false;
     if (Notification.permission === "granted") {
-      // Already granted — make sure periodic sync is registered
+      // Already granted — make sure periodic sync is registered (fallback)
       registerPeriodicBackgroundSync();
       return true;
     }
@@ -164,6 +123,29 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
     return { type: "track", identifier: "" };
   };
 
+  /**
+   * Show the in-app track-change banner. The OS notification is delivered by
+   * the server via push; this only surfaces the in-app banner while the page
+   * is open.
+   */
+  const showTrackChange = useCallback((title: string, artist?: string) => {
+    setCurrentNotification({
+      type: "track",
+      title,
+      artist: artist || "Unknown Artist",
+    });
+    setShowNotification(true);
+    if (notificationTimeoutRef.current) {
+      clearTimeout(notificationTimeoutRef.current);
+    }
+    notificationTimeoutRef.current = setTimeout(() => {
+      setShowNotification(false);
+    }, 5000);
+  }, []);
+
+  // In-app banner only — detects track changes from the now-playing feed so
+  // the banner shows while the page is open. It never posts an OS notification
+  // itself; the server handles OS delivery via push.
   // biome-ignore lint/correctness/useExhaustiveDependencies: detectShowType is stable
   useEffect(() => {
     const currentTitle = nowPlaying?.now_playing?.song?.title;
@@ -187,30 +169,8 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
       (showType === "mix" || showType === "live");
 
     if (trackChanged || showTypeChanged) {
-      const now = Date.now();
-      if (now - lastNotificationTimeRef.current < 10000) {
-        return;
-      }
-      lastNotificationTimeRef.current = now;
-
-      let notificationType: NotificationType = "track";
-      let notificationTitle = "Now Playing on Mawalking Radio";
-      let notificationBody = `${currentTitle}${currentArtist ? ` - ${currentArtist}` : ""}`;
-
-      if (showTypeChanged) {
-        if (showType === "live") {
-          notificationType = "live";
-          notificationTitle = "Live Show Starting Now!";
-          notificationBody = "A new live show is starting on Mawalking Radio!";
-        } else if (showType === "mix") {
-          notificationType = "mix";
-          notificationTitle = "New Mix Playing!";
-          notificationBody = "A fresh mix is now playing on Mawalking Radio!";
-        }
-      }
-
       setCurrentNotification({
-        type: notificationType,
+        type: showTypeChanged ? showType : "track",
         title: currentTitle,
         artist: currentArtist || "Unknown Artist",
       });
@@ -222,19 +182,6 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
       notificationTimeoutRef.current = setTimeout(() => {
         setShowNotification(false);
       }, 5000);
-
-      // Use Service Worker showNotification — works in background & lock screen
-      if (notificationPermission === "granted") {
-        const icon =
-          nowPlaying?.now_playing?.song?.art ||
-          "/assets/generated/mawalking-icon-192.dim_192x192.png";
-        showSwNotification(
-          notificationTitle,
-          notificationBody,
-          icon,
-          `mawalking-${notificationType}`,
-        );
-      }
     }
 
     if (trackIdentifier) previousTrackRef.current = trackIdentifier;
@@ -245,7 +192,7 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
         clearTimeout(notificationTimeoutRef.current);
       }
     };
-  }, [nowPlaying, notificationPermission]);
+  }, [nowPlaying]);
 
   const dismissNotification = () => {
     setShowNotification(false);
@@ -260,5 +207,6 @@ export function useNotifications(nowPlaying: NowPlayingData | undefined) {
     notificationPermission,
     requestPermission,
     dismissNotification,
+    showTrackChange,
   };
 }

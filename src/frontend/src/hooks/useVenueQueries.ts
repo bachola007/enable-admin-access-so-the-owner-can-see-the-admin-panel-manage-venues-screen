@@ -1,5 +1,5 @@
+import type { Venue } from "@/backend";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Venue } from "../types/Venue";
 import { useActor } from "./useActor";
 
 const DEFAULT_RADIUS_MILES = 25;
@@ -129,7 +129,6 @@ export function useSubmitVenue() {
           city: submission.city,
           state: submission.state,
           country: submission.country,
-          postal_code: "",
           latitude: submission.latitude,
           longitude: submission.longitude,
         },

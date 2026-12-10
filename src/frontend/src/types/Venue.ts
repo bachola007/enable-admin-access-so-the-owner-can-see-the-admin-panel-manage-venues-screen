@@ -11,7 +11,7 @@ export interface VenueAddress {
   city: string;
   state: string;
   country: string;
-  postal_code: string | null;
+  postal_code?: string;
   latitude: number;
   longitude: number;
 }

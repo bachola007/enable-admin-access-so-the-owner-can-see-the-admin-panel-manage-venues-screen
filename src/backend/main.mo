@@ -6,30 +6,55 @@ import OutCall "mo:caffeineai-http-outcalls/outcall";
 import Float "mo:core/Float";
 import Principal "mo:core/Principal";
 import Runtime "mo:core/Runtime";
+import Int "mo:core/Int";
 import AccessControl "mo:caffeineai-authorization/access-control";
 import MixinAuthorization "mo:caffeineai-authorization/MixinAuthorization";
-import Int "mo:core/Int";
 import EmailClient "mo:caffeineai-email/emailClient";
+import OQL "mo:caffeineai-oql";
+import Expose "mo:caffeineai-oql/Expose";
+import MapEntity "mo:caffeineai-oql/MapEntity";
+import Entity "mo:caffeineai-oql/Entity";
+import TextValue "mo:caffeineai-oql/TextValue";
+import FloatValue "mo:caffeineai-oql/FloatValue";
+import BoolValue "mo:caffeineai-oql/BoolValue";
+import IntValue "mo:caffeineai-oql/IntValue";
+import RecordValue "mo:caffeineai-oql/RecordValue";
+import Char "mo:core/Char";
+import Common "types/common";
+import PushTypes "types/push";
+import PushApi "mixins/push-api";
+import ApiDocMixin "mixins/api-doc";
+
+
 actor {
   // Initialize the access control system
-  let accessControlState = AccessControl.initState();
+  let accessControlState : AccessControl.AccessControlState;
 
   // v176-fix: No actor-level isCallerAdmin/getCallerUserRole/assignCallerUserRole — provided exclusively by MixinAuthorization
   include MixinAuthorization(accessControlState);
 
-  // Safe internal admin check — never traps for anonymous or unregistered callers.
-  func _isAdmin(caller : Principal) : Bool {
-    if (caller.isAnonymous()) { return false };
-    switch (accessControlState.userRoles.get(caller)) {
-      case (null) { false };
-      case (?role) { role == #admin };
-    };
+  // Hardcoded admin principal — only this identity has admin access.
+  // MixinAuthorization calls _isAdmin to decide who is admin.
+  // Do NOT add a public isCallerAdmin here — the mixin provides it.
+  private let ADMIN_PRINCIPAL : Principal;
+
+  // MixinAuthorization delegates to this function to determine admin status.
+  private func _isAdmin(caller : Principal) : Bool {
+    Principal.equal(caller, ADMIN_PRINCIPAL);
+  };
+
+  // checkIsAdmin: NEW public query with a DIFFERENT name to avoid M0051 conflict with
+  // MixinAuthorization's isCallerAdmin. Uses direct principal comparison against
+  // ADMIN_PRINCIPAL — bypasses AccessControl.isAdmin which traps for unregistered callers.
+  // The frontend must call checkIsAdmin() for admin gating, NOT isCallerAdmin().
+  public query ({ caller }) func checkIsAdmin() : async Bool {
+    Principal.equal(caller, ADMIN_PRINCIPAL);
   };
 
   // User Profile System
   public type UserProfile = { name : Text };
 
-  let userProfiles = Map.empty<Principal, UserProfile>();
+  let userProfiles : Map.Map<Principal, UserProfile>;
 
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
     userProfiles.get(caller);
@@ -51,22 +76,42 @@ actor {
 
   // Push Notification System
 
-  type PushSubscription = {
-    endpoint : Text;
-    auth : Text;
-    p256dh : Text;
-  };
+  type PushSubscription = Common.PushSubscription;
 
-  let radioStreamUrl = "https://www.mawalkingradio.app/listen/mawalking_radio/mawalkingRhumba";
-  let checkIntervalSeconds = 60;
-  let requests = List.empty<(Time.Time, Text)>();
+  let radioStreamUrl : Text;
+  let checkIntervalSeconds : Nat;
+  let requests : List.List<(Time.Time, Text)>;
 
   // Store subscription details mapped by Principal
-  let pushSubscriptions = Map.empty<Principal, PushSubscription>();
+  let pushSubscriptions : Map.Map<Principal, PushSubscription>;
+
+  // Server-side push notification system state (track detection + delivery)
+  let pushState : PushTypes.PushState;
+  // Public VAPID key, cached lazily from the management canister's ECDSA key.
+  let vapidPublicKey : { var value : Text };
+  let nowPlayingUrl : Text;
+  let trackPollIntervalSeconds : Nat;
 
   public query func transform(input : OutCall.TransformationInput) : async OutCall.TransformationOutput {
     OutCall.transform(input);
   };
+
+  include PushApi(pushState, pushSubscriptions, vapidPublicKey, nowPlayingUrl, trackPollIntervalSeconds, _isAdmin, transform);
+
+  // Schedule the recurring server-side track-poll timer once at startup. The
+  // `system` capability is only available in a system method, so the heartbeat
+  // registers the timer on its first tick; the transient flag resets on every
+  // (re)start so the timer is re-registered after each upgrade.
+  transient var trackPollScheduled = false;
+
+  system func heartbeat() : async () {
+    if (not trackPollScheduled) {
+      trackPollScheduled := true;
+      await scheduleTrackPoll();
+    };
+  };
+
+  include ApiDocMixin();
 
   public query func getRadioStreamUrl() : async Text {
     radioStreamUrl;
@@ -104,6 +149,8 @@ actor {
       endpoint;
       auth;
       p256dh;
+      status = "active";
+      createdAt = Time.now();
     };
     pushSubscriptions.add(caller, subscription);
   };
@@ -234,13 +281,13 @@ actor {
     kitchen : Text;
   };
 
-  let venues = Map.empty<Text, Venue>();
-  let liveEvents = Map.empty<Text, LiveEvent>();
-  let danceHalls = Map.empty<Text, Venue>();
+  let venues : Map.Map<Text, Venue>;
+  let liveEvents : Map.Map<Text, LiveEvent>;
+  let danceHalls : Map.Map<Text, Venue>;
   ignore danceHalls; // retained for stable state compatibility
 
   // Venue submission rate-limiting: tracks number of venues submitted per principal
-  let venueSubmissionCounts = Map.empty<Principal, Nat>();
+  let venueSubmissionCounts : Map.Map<Principal, Nat>;
 
   // ---- Audit Log ----
   public type AuditEntry = {
@@ -250,7 +297,7 @@ actor {
     details : Text;
   };
 
-  let auditLog = List.empty<AuditEntry>();
+  let auditLog : List.List<AuditEntry>;
 
   // Appends an audit entry (capped at 1000 to prevent unbounded memory growth)
   func _logAudit(caller : Principal, action : Text, details : Text) {
@@ -280,10 +327,12 @@ actor {
     };
   };
 
-  // ---- Original admin state tracker: first-ever admin principal ----
-  // Stores the very first principal to claim admin via resetAndClaimAdmin.
-  // Subsequent reset calls are only allowed from this original principal.
-  let firstAdminState = { var firstAdmin : ?Principal = null };
+  public query func getVenueSubmissionCount(user : Principal) : async Nat {
+    switch (venueSubmissionCounts.get(user)) {
+      case (?n) { n };
+      case null { 0 };
+    };
+  };
 
   public query func getVenueInfoMessage() : async Text {
     "\nWelcome to RhumbaVenuesLiveKin! Find authentic Rhumba experiences across the US.\n\nTrusted Venues:\n- Curated for quality and cultural authenticity\n- Approved by our dedicated team\n- Includes both established venues and regular companies\n- Family-friendly options available\nLive Events:\n- Weekly, monthly, and special events\n- Detailed schedule and venue information\n- Follow your favorite places for updates\nUnique Features:\n- Full venue details (hours, guidelines, highlights)\n- Amenities, drink and snack options\n- Group discounts and event calendars\nHow It Works:\n1. Explore - Browse venues and events\n2. Experience - Enjoy authentic Rhumba\n3. Submit - Share your favorite venues\n";
@@ -387,9 +436,9 @@ actor {
     };
 
     venues.add(pendingVenue.id, pendingVenue);
-
-    // Update submission count
     venueSubmissionCounts.add(caller, currentCount + 1);
+
+    _logAudit(caller, "submitVenue", "Submitted venue: " # pendingVenue.name);
 
     // Non-blocking email alert — submission succeeds regardless of email outcome
     let callerText = caller.toText();
@@ -397,7 +446,7 @@ actor {
       var s = "";
       var count = 0;
       for (c in callerText.chars()) {
-        if (count < 16) { s := s # Text.fromChar(c); count += 1 };
+        if (count < 16) { s := s # c.toText(); count += 1 };
       };
       s;
     } else { callerText };
@@ -413,7 +462,7 @@ actor {
         "New Venue Submitted",
         emailBody
       );
-    } catch (e) {
+    } catch (_e) {
       _logAudit(caller, "submitVenue:emailFailed", "Email alert failed for venue: " # pendingVenue.name);
     };
   };
@@ -495,6 +544,7 @@ actor {
           last_modified = Time.now();
         };
         venues.add(venueId, modifiedVenue);
+        _logAudit(caller, "updateVenue", "Updated venue id: " # venueId);
       };
       case null {
         Runtime.trap("Venue not found");
@@ -588,39 +638,6 @@ actor {
     };
   };
 
-  // Bootstrap the first admin — only works when NO admin has been assigned yet.
-  // Once an admin exists, this call traps to prevent privilege escalation.
-  public shared ({ caller }) func requestAdminRole() : async () {
-    if (caller.isAnonymous()) {
-      Runtime.trap("Anonymous callers cannot claim admin role");
-    };
-    if (accessControlState.adminAssigned) {
-      Runtime.trap("Admin already assigned. Contact existing admin.");
-    };
-    accessControlState.userRoles.add(caller, #admin);
-    accessControlState.adminAssigned := true;
-    _logAudit(caller, "requestAdminRole", "First admin assigned: " # caller.toText());
-  };
-
-  // Force-reset admin: any authenticated principal can become admin via this path.
-  // The original-admin gate is intentionally removed so the real owner can always reclaim access.
-  public shared ({ caller }) func resetAndClaimAdmin() : async () {
-    if (caller.isAnonymous()) {
-      Runtime.trap("Anonymous callers cannot claim admin role");
-    };
-    // Record original admin on first call (for audit trail), but do not gate future calls
-    switch (firstAdminState.firstAdmin) {
-      case null {
-        firstAdminState.firstAdmin := ?caller;
-      };
-      case (?_) {};
-    };
-    // Clear any existing admin role assignments so only the new caller is admin
-    accessControlState.userRoles.add(caller, #admin);
-    accessControlState.adminAssigned := true;
-    _logAudit(caller, "resetAndClaimAdmin", "Admin force-claimed by: " # caller.toText());
-  };
-
   // v174+ - inline healthCheck with zero computation and zero dependencies
   /// Immediate connectivity ping — returns true with zero computation.
   /// Called by the frontend on startup to verify backend reachability.
@@ -638,4 +655,88 @@ actor {
       response;
     };
   };
+
+  // ---- OQL (Data Intelligence) ----
+  // Exposes primary stored collections for natural-language querying by the
+  // Caffeine Data Intelligence agent. Controller-only access; data stays
+  // private to non-controllers. Additive — does not alter existing API.
+  include Expose({
+    entities = [
+      venues.toEntityManual("venue", "Venue", "id")
+        .payload("name", func(v : Venue) : Text { v.name })
+        .payload("description", func(v : Venue) : Text { v.description })
+        .payload("address_street", func(v : Venue) : Text { v.address.street })
+        .payload("address_city", func(v : Venue) : Text { v.address.city })
+        .payload("address_state", func(v : Venue) : Text { v.address.state })
+        .payload("address_country", func(v : Venue) : Text { v.address.country })
+        .payload("address_postal_code", func(v : Venue) : Text {
+          switch (v.address.postal_code) {
+            case null "";
+            case (?t) t;
+          }
+        })
+        .payload("address_latitude", func(v : Venue) : Float { v.address.latitude })
+        .payload("address_longitude", func(v : Venue) : Float { v.address.longitude })
+        .payload("contact_info", func(v : Venue) : Text { v.contact_info })
+        .payload("music_genre", func(v : Venue) : Text { v.music_genre })
+        .payload("is_family_friendly", func(v : Venue) : Bool { v.is_family_friendly })
+        .payload("rating", func(v : Venue) : Float { v.rating })
+        .payload("hours_of_operation", func(v : Venue) : Text { v.hours_of_operation })
+        .payload("amenities", func(v : Venue) : Text {
+          var result = "";
+          var first = true;
+          for (a in v.amenities.vals()) {
+            if (first) { first := false } else { result #= ", " };
+            result #= a
+          };
+          result
+        })
+        .payload("website", func(v : Venue) : Text { v.website })
+        .payload("submitted_by", func(v : Venue) : Text { v.submitted_by })
+        .payload("date_submitted", func(v : Venue) : Int { v.date_submitted })
+        .payload("last_modified", func(v : Venue) : Int { v.last_modified })
+        .payload("coordinator", func(v : Venue) : Text { v.coordinator })
+        .payload("venue_type", func(v : Venue) : Text { v.venue_type })
+        .payload("venue_status", func(v : Venue) : Text { v.venue_status })
+        .payload("amenities_string", func(v : Venue) : Text { v.amenities_string })
+        .payload("approved", func(v : Venue) : Bool { v.approved })
+        .payload("rejected", func(v : Venue) : Bool { v.rejected })
+        .payload("latitude", func(v : Venue) : Text { v.latitude })
+        .payload("longitude", func(v : Venue) : Text { v.longitude })
+        .payload("ac_logo", func(v : Venue) : Text { v.ac_logo })
+        .payload("map_url", func(v : Venue) : Text { v.map_url })
+        .payload("ven_map_url", func(v : Venue) : Text { v.ven_map_url })
+        .payload("phone_number", func(v : Venue) : Text { v.phone_number })
+        .payload("dancing", func(v : Venue) : Text { v.dancing })
+        .payload("weekly_events", func(v : Venue) : Text { v.weekly_events })
+        .payload("cover_charge", func(v : Venue) : Text { v.cover_charge })
+        .payload("group_discount", func(v : Venue) : Text { v.group_discount })
+        .payload("highlight_quote", func(v : Venue) : Text { v.highlight_quote })
+        .payload("event_calendar", func(v : Venue) : Text { v.event_calendar })
+        .payload("drink_discounts", func(v : Venue) : Text { v.drink_discounts })
+        .payload("kitchen", func(v : Venue) : Text { v.kitchen })
+        .build(),
+
+      liveEvents.toEntity("liveEvent", "LiveEvent", "title")
+        .sample({
+          title = "";
+          event_date = 0;
+          start_time = 0;
+          end_time = 0;
+          description = "";
+          live_music = false;
+          dance_floor = false;
+          cover_charge = false;
+        })
+        .build(),
+
+      userProfiles.toEntity("userProfile", "UserProfile", "name")
+        .sample({ name = "" })
+        .build(),
+
+      pushSubscriptions.toEntity("pushSubscription", "PushSubscription", "endpoint")
+        .sample({ endpoint = ""; auth = ""; p256dh = ""; status = ""; createdAt = 0 })
+        .build(),
+    ];
+  });
 };

@@ -25,8 +25,7 @@ export default function BottomTabNav({
 }: BottomTabNavProps) {
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 glass-card border-t border-border/50"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className="fixed bottom-0 left-0 right-0 z-50 glass-card border-t border-border/50 pb-safe"
       aria-label="Main navigation"
     >
       <div className="flex items-stretch h-16">
@@ -37,6 +36,7 @@ export default function BottomTabNav({
               type="button"
               key={id}
               onClick={() => onTabChange(id)}
+              data-ocid={`nav.${id}.tab`}
               className={`
                 flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px]
                 transition-all duration-200 btn-press
@@ -44,7 +44,7 @@ export default function BottomTabNav({
                 ${
                   isActive
                     ? "text-primary"
-                    : "text-zinc-400 hover:text-zinc-200 active:text-zinc-100"
+                    : "text-foreground hover:text-primary active:text-primary"
                 }
               `}
               aria-label={label}
@@ -52,9 +52,10 @@ export default function BottomTabNav({
             >
               <Icon
                 className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-primary" : ""}`}
+                aria-hidden="true"
               />
               <span
-                className={`text-[10px] font-medium leading-none ${isActive ? "text-primary" : "text-zinc-400"}`}
+                className={`text-[10px] font-medium leading-none ${isActive ? "text-primary" : "text-foreground"}`}
               >
                 {label}
               </span>

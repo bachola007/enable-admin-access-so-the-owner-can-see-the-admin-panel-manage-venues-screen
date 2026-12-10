@@ -43,11 +43,11 @@ export default function VenueDetailScreen({
   if (error || !venue) {
     return (
       <main className="flex flex-col items-center justify-center min-h-screen px-4 text-center">
-        <p className="text-white font-semibold mb-4">Venue not found.</p>
+        <p className="text-foreground font-semibold mb-4">Venue not found.</p>
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] px-6 rounded-xl bg-secondary text-white font-semibold text-sm btn-press"
+          className="min-h-[44px] px-6 rounded-xl bg-secondary text-foreground font-semibold text-sm btn-press"
         >
           Go Back
         </button>
@@ -68,9 +68,9 @@ export default function VenueDetailScreen({
           className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary hover:bg-secondary/80 transition-colors btn-press focus:outline-none focus:ring-2 focus:ring-primary"
           aria-label="Go back"
         >
-          <ChevronLeft className="w-5 h-5 text-white" aria-hidden="true" />
+          <ChevronLeft className="w-5 h-5 text-foreground" aria-hidden="true" />
         </button>
-        <h1 className="text-lg font-bold text-white flex-1 min-w-0 truncate">
+        <h1 className="text-lg font-bold text-foreground flex-1 min-w-0 truncate">
           Venue Details
         </h1>
       </div>
@@ -94,7 +94,7 @@ export default function VenueDetailScreen({
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-bold text-white leading-tight mb-1">
+              <h2 className="text-lg font-bold text-foreground leading-tight mb-1">
                 {venue.name}
               </h2>
               {venue.rating > 0 && (
@@ -103,7 +103,7 @@ export default function VenueDetailScreen({
                     className="w-3.5 h-3.5 text-primary fill-current"
                     aria-hidden="true"
                   />
-                  <span className="text-sm text-zinc-300">
+                  <span className="text-sm text-muted-foreground">
                     {venue.rating.toFixed(1)}
                   </span>
                 </div>
@@ -117,7 +117,7 @@ export default function VenueDetailScreen({
               className="w-4 h-4 text-primary flex-shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-muted-foreground">
               {venue.address.street}, {venue.address.city},{" "}
               {venue.address.state}
               {venue.address.postal_code && ` ${venue.address.postal_code}`}
@@ -131,7 +131,7 @@ export default function VenueDetailScreen({
                 className="w-4 h-4 text-primary flex-shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-sm text-zinc-300">
+              <span className="text-sm text-muted-foreground">
                 {venue.phone_number}
               </span>
             </div>
@@ -147,7 +147,9 @@ export default function VenueDetailScreen({
               aria-label={`Call ${venue.name}`}
             >
               <Phone className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span className="text-sm font-semibold text-white">Call</span>
+              <span className="text-sm font-semibold text-foreground">
+                Call
+              </span>
             </a>
           )}
           <a
@@ -158,7 +160,9 @@ export default function VenueDetailScreen({
             aria-label={`Get directions to ${venue.name}`}
           >
             <Navigation className="w-4 h-4 text-primary" aria-hidden="true" />
-            <span className="text-sm font-semibold text-white">Directions</span>
+            <span className="text-sm font-semibold text-foreground">
+              Directions
+            </span>
           </a>
           {venue.website && (
             <a
@@ -169,7 +173,9 @@ export default function VenueDetailScreen({
               aria-label={`Visit ${venue.name} website`}
             >
               <Globe className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span className="text-sm font-semibold text-white">Website</span>
+              <span className="text-sm font-semibold text-foreground">
+                Website
+              </span>
             </a>
           )}
         </div>
@@ -177,8 +183,10 @@ export default function VenueDetailScreen({
         {/* Description */}
         {venue.description && (
           <div className="glass-card rounded-xl p-4">
-            <h3 className="text-sm font-semibold text-white mb-2">About</h3>
-            <p className="text-sm text-zinc-300 leading-relaxed">
+            <h3 className="text-sm font-semibold text-foreground mb-2">
+              About
+            </h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {venue.description}
             </p>
           </div>
@@ -189,9 +197,9 @@ export default function VenueDetailScreen({
           <div className="glass-card rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-primary" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-white">Hours</h3>
+              <h3 className="text-sm font-semibold text-foreground">Hours</h3>
             </div>
-            <p className="text-sm text-zinc-300 whitespace-pre-line">
+            <p className="text-sm text-muted-foreground whitespace-pre-line">
               {venue.hours_of_operation}
             </p>
           </div>
@@ -203,17 +211,21 @@ export default function VenueDetailScreen({
             {venue.music_genre && (
               <div className="flex items-center gap-2 mb-2">
                 <Music className="w-4 h-4 text-primary" aria-hidden="true" />
-                <span className="text-sm text-white">{venue.music_genre}</span>
+                <span className="text-sm text-foreground">
+                  {venue.music_genre}
+                </span>
               </div>
             )}
             {venue.is_family_friendly && (
               <div className="flex items-center gap-2 mb-2">
                 <Users className="w-4 h-4 text-primary" aria-hidden="true" />
-                <span className="text-sm text-zinc-300">Family Friendly</span>
+                <span className="text-sm text-muted-foreground">
+                  Family Friendly
+                </span>
               </div>
             )}
             {venue.amenities_string && (
-              <p className="text-xs text-zinc-400 mt-2">
+              <p className="text-xs text-muted-foreground mt-2">
                 {venue.amenities_string}
               </p>
             )}
@@ -225,18 +237,20 @@ export default function VenueDetailScreen({
           <div className="glass-card rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Calendar className="w-4 h-4 text-primary" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-foreground">
                 Weekly Events
               </h3>
             </div>
-            <p className="text-sm text-zinc-300">{venue.weekly_events}</p>
+            <p className="text-sm text-muted-foreground">
+              {venue.weekly_events}
+            </p>
           </div>
         )}
 
         {/* Highlight Quote */}
         {venue.highlight_quote && (
           <div className="glass-card rounded-xl p-4 border-l-4 border-primary">
-            <p className="text-sm text-zinc-200 italic">
+            <p className="text-sm text-secondary-foreground italic">
               "{venue.highlight_quote}"
             </p>
           </div>

@@ -1,5 +1,5 @@
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import React, { useState } from "react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import Schedule from "../components/schedule/Schedule";
 import ScheduleCacheStatus from "../components/shows/ScheduleCacheStatus";
 import ScheduleLoadingSkeleton from "../components/shows/ScheduleLoadingSkeleton";
@@ -50,16 +50,17 @@ export default function BrowseShowsScreen({
     <main className="flex flex-col min-h-screen w-full">
       <div className="px-4 pt-6 pb-4">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold text-white">Shows</h1>
+          <h1 className="text-xl font-bold text-foreground">Shows</h1>
           <button
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary hover:bg-secondary/80 transition-colors btn-press disabled:opacity-50"
+            className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary hover:bg-secondary/80 transition-colors btn-press disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-ring"
             aria-label="Refresh schedule"
+            data-ocid="schedule.refresh_button"
           >
             <RefreshCw
-              className={`w-4 h-4 text-zinc-300 ${isFetching ? "animate-spin" : ""}`}
+              className={`w-4 h-4 text-muted-foreground ${isFetching ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
           </button>
@@ -70,7 +71,7 @@ export default function BrowseShowsScreen({
 
         {/* Day Filter */}
         <div className="mb-3">
-          <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wide mb-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
             Day
           </p>
           <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
@@ -80,8 +81,9 @@ export default function BrowseShowsScreen({
               className={`flex-shrink-0 min-h-[44px] px-4 rounded-full text-sm font-medium transition-all duration-200 btn-press ${
                 selectedDay === null
                   ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-zinc-300 hover:text-white"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
               }`}
+              data-ocid="schedule.day_filter.all"
             >
               All
             </button>
@@ -93,8 +95,9 @@ export default function BrowseShowsScreen({
                 className={`flex-shrink-0 min-h-[44px] px-4 rounded-full text-sm font-medium transition-all duration-200 btn-press ${
                   selectedDay === day
                     ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-zinc-300 hover:text-white"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
                 }`}
+                data-ocid={`schedule.day_filter.${day.toLowerCase()}`}
               >
                 {day.slice(0, 3)}
               </button>
@@ -104,7 +107,7 @@ export default function BrowseShowsScreen({
 
         {/* Genre Filter */}
         <div>
-          <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wide mb-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
             Genre
           </p>
           <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
@@ -114,8 +117,9 @@ export default function BrowseShowsScreen({
               className={`flex-shrink-0 min-h-[44px] px-4 rounded-full text-sm font-medium transition-all duration-200 btn-press ${
                 selectedGenre === null
                   ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-zinc-300 hover:text-white"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
               }`}
+              data-ocid="schedule.genre_filter.all"
             >
               All
             </button>
@@ -129,8 +133,9 @@ export default function BrowseShowsScreen({
                 className={`flex-shrink-0 min-h-[44px] px-4 rounded-full text-sm font-medium transition-all duration-200 btn-press ${
                   selectedGenre === genre
                     ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-zinc-300 hover:text-white"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
                 }`}
+                data-ocid={`schedule.genre_filter.${genre.toLowerCase()}`}
               >
                 {genre}
               </button>
@@ -144,21 +149,25 @@ export default function BrowseShowsScreen({
         {isLoading ? (
           <ScheduleLoadingSkeleton />
         ) : isError ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div
+            className="flex flex-col items-center justify-center py-12 text-center"
+            data-ocid="schedule.error_state"
+          >
             <AlertCircle
-              className="w-10 h-10 text-red-400 mb-3"
+              className="w-10 h-10 text-destructive mb-3"
               aria-hidden="true"
             />
-            <p className="text-white font-semibold mb-1">
+            <p className="text-foreground font-semibold mb-1">
               Failed to load schedule
             </p>
-            <p className="text-zinc-300 text-sm mb-4">
+            <p className="text-muted-foreground text-sm mb-4">
               Check your connection and try again.
             </p>
             <button
               type="button"
               onClick={() => refetch()}
               className="min-h-[44px] px-6 rounded-xl bg-primary text-primary-foreground font-semibold text-sm btn-press"
+              data-ocid="schedule.error_state.retry_button"
             >
               Retry
             </button>

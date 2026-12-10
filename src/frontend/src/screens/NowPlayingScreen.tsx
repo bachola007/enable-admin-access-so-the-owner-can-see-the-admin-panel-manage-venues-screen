@@ -83,12 +83,12 @@ export default function NowPlayingScreen({
           className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary hover:bg-secondary/80 transition-colors btn-press focus:outline-none focus:ring-2 focus:ring-primary"
           aria-label="Close now playing"
         >
-          <ChevronDown className="w-5 h-5 text-white" aria-hidden="true" />
+          <ChevronDown className="w-5 h-5 text-foreground" aria-hidden="true" />
         </button>
-        <h1 className="text-sm font-bold text-white uppercase tracking-widest">
+        <h1 className="text-sm font-bold text-foreground uppercase tracking-widest">
           Now Playing
         </h1>
-        <ShareButton className="text-zinc-300 hover:text-white" />
+        <ShareButton className="text-muted-foreground hover:text-foreground" />
       </div>
 
       {/* Album Art */}
@@ -115,10 +115,10 @@ export default function NowPlayingScreen({
       <div className="mb-8 text-center">
         <TrackTitleMarquee
           title={trackTitle}
-          className="text-xl font-bold text-white mb-2"
+          className="text-xl font-bold text-foreground mb-2"
           speed={50}
         />
-        <p className="text-sm text-zinc-300">{artistName}</p>
+        <p className="text-sm text-muted-foreground">{artistName}</p>
       </div>
 
       {/* Play Controls */}
@@ -153,7 +153,7 @@ export default function NowPlayingScreen({
       <div className="mb-8">
         <div className="flex items-center gap-3">
           <Volume2
-            className="w-4 h-4 text-zinc-300 flex-shrink-0"
+            className="w-4 h-4 text-muted-foreground flex-shrink-0"
             aria-hidden="true"
           />
           <VolumeSlider audioRef={audioRef} />
@@ -164,7 +164,9 @@ export default function NowPlayingScreen({
       <div className="glass-card rounded-xl p-4">
         <div className="flex items-center gap-2 mb-3">
           <Moon className="w-4 h-4 text-primary" aria-hidden="true" />
-          <span className="text-sm font-semibold text-white">Sleep Timer</span>
+          <span className="text-sm font-semibold text-foreground">
+            Sleep Timer
+          </span>
           {sleepTimerActive && timeRemaining > 0 && (
             <span className="ml-auto text-xs font-mono text-primary">
               {formatTimeRemaining(timeRemaining)}
@@ -181,8 +183,8 @@ export default function NowPlayingScreen({
                 flex-1 min-w-[60px] min-h-[44px] rounded-lg text-xs font-semibold transition-all duration-200 btn-press
                 ${
                   selectedMinutes === minutes
-                    ? "bg-primary text-white"
-                    : "bg-secondary text-zinc-300 hover:text-white hover:bg-secondary/80"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80"
                 }
               `}
               aria-pressed={selectedMinutes === minutes}

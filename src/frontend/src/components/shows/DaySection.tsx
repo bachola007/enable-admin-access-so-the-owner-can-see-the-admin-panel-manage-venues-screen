@@ -1,4 +1,3 @@
-import React from "react";
 import type { Show } from "../../types/schedule";
 import ShowCard from "./ShowCard";
 
@@ -21,17 +20,18 @@ export default function DaySection({
     <section className="mb-6" aria-labelledby={`day-${day}`}>
       <h2
         id={`day-${day}`}
-        className="text-xs font-bold uppercase tracking-widest text-zinc-300 mb-3 px-1"
+        className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1"
       >
         {day}
       </h2>
       <div className="flex flex-col gap-2">
-        {shows.map((show) => (
+        {shows.map((show, index) => (
           <ShowCard
             key={show.id || show.title}
             show={show}
             now={now}
             onClick={onShowClick ? () => onShowClick(show) : undefined}
+            itemIndex={index}
           />
         ))}
       </div>

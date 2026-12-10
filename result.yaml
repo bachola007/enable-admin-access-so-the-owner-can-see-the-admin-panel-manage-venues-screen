@@ -1,0 +1,24 @@
+result: complete
+summary: "Authored the getApiDoc behavioral API documentation mixin (src/backend/mixins/api-doc.mo) and wired it into main.mo via import + include ApiDocMixin(). The Markdown accurately documents the full public API (venues, live events, user profiles, requests, radio stream, schedule, health, audit log, authorization, OQL) plus the push endpoints (getVapidPublicKey, getCurrentTrack, getPushEnabled, setPushEnabled, sendTestPush, triggerTrackCheck, storePushSubscription, getPushSubscription, getPushSubscriptionState, getAllPushSubscriptions), including VAPID private-key confinement, best-effort delivery (secp256k1 ES256 limitation), and the recurring-timer server-side track detection. No business logic, endpoints, or types were changed; the OQL Expose entities (venue, liveEvent, userProfile, pushSubscription) remain intact; the 'json' package was not added or imported."
+episode:
+  files:
+    - src/backend/mixins/api-doc.mo
+    - src/backend/main.mo
+  contracts:
+    exports:
+      main.mo:
+        - getApiDoc
+        - getVapidPublicKey
+        - getCurrentTrack
+        - getPushEnabled
+        - setPushEnabled
+        - sendTestPush
+        - triggerTrackCheck
+        - storePushSubscription
+        - getPushSubscription
+        - getPushSubscriptionState
+        - getAllPushSubscriptions
+  learnings:
+    - "MixinAuthorization provides _initializeAccessControl, getCallerUserRole, assignCallerUserRole, isCallerAdmin; getCallerUserRole returns #guest for anonymous and traps 'User is not registered' for signed-in unregistered callers."
+    - "The app's admin-gated endpoints use the hardcoded ADMIN_PRINCIPAL via _isAdmin, not the AccessControl roles; checkIsAdmin() compares directly and does not trap for unregistered callers."
+    - "Push delivery is best-effort: the mo:ic EcdsaCurve only supports secp256k1, so VAPID ES256 signing via sign_with_ecdsa may be rejected by the push service; the payload is a minimal wake-up signal and the service worker fetches content from the backend."

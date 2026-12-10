@@ -1,99 +1,40 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useActor } from "./useActor";
+import { useInternetIdentity } from "./useInternetIdentity";
 
+/**
+ * useAdminRole — backend-authoritative admin check.
+ *
+ * Determines admin status by calling the backend `checkIsAdmin()` against the
+ * canister's stable ADMIN_PRINCIPAL, NOT by a client-side string comparison.
+ * The hook creates an authenticated backend actor using the logged-in Internet
+ * Identity and calls `checkIsAdmin()` to determine `isAdmin`.
+ *
+ * - `isAdmin` is `true` only when authenticated AND the backend reports the
+ *   caller as admin.
+ * - `isLoading` is `true` while the backend check is in flight.
+ * - `isFetched` is `true` once the backend check has resolved.
+ *
+ * Public surface is preserved: returns `{ isAdmin, isLoading, isFetched }` so
+ * all consuming screens (HomeLiveScreen, AdminVenuesScreen,
+ * SettingsAboutScreen, VenuesListScreen) keep working unchanged.
+ */
 export function useAdminRole() {
-  const { actor, isFetching: actorFetching } = useActor();
-  const queryClient = useQueryClient();
+  const { identity, isAuthenticated } = useInternetIdentity();
+  const { actor } = useActor(isAuthenticated ? identity : undefined);
 
-  // When actor becomes available after being null, invalidate so we re-fetch
-  useEffect(() => {
-    if (actor && !actorFetching) {
-      queryClient.invalidateQueries({ queryKey: ["isAdmin"] });
-    }
-  }, [actor, actorFetching, queryClient]);
-
-  const isActorReady = !!actor && !actorFetching;
-
-  const [timedOut, setTimedOut] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (isActorReady && !timedOut) {
-      timeoutRef.current = setTimeout(() => setTimedOut(true), 10_000);
-    }
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, [isActorReady, timedOut]);
-
-  const query = useQuery<boolean>({
-    queryKey: ["isAdmin"],
+  const { data, isLoading, isFetched } = useQuery({
+    queryKey: ["adminRole", identity?.getPrincipal().toText() ?? "anonymous"],
     queryFn: async () => {
-      if (!actor) {
-        return Promise.reject(new Error("actor_not_ready"));
-      }
-      try {
-        const result = await actor.isCallerAdmin();
-        return result;
-      } catch (error) {
-        console.warn("[Admin] Failed to check admin status:", error);
-        // Don't throw — return false so UI doesn't hang forever
-        return false;
-      }
+      if (!actor) return false;
+      return actor.checkIsAdmin();
     },
-    enabled: isActorReady && !timedOut,
-    staleTime: 0,
-    // Poll every 2s until we have a confirmed answer, then stop
-    refetchInterval: (q) => {
-      if (q.state.status === "success") return false;
-      return 2000;
-    },
-    retry: (failureCount, error) => {
-      if (error instanceof Error && error.message === "actor_not_ready") {
-        return failureCount < 15; // keep retrying for ~30s
-      }
-      return false; // other errors: don't retry (we return false above anyway)
-    },
-    retryDelay: 2000,
+    enabled: isAuthenticated && !!actor,
   });
 
-  useEffect(() => {
-    if (query.data !== undefined && timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-  }, [query.data]);
-
-  // isLoading = actor not yet ready OR first query attempt still in-flight
-  // We cap "loading" at 10s: if actor is ready but query never succeeded in 10s,
-  // we surface a backend-unavailable state instead of spinning forever.
-  const isLoading =
-    !timedOut &&
-    (actorFetching ||
-      !isActorReady ||
-      (query.fetchStatus === "fetching" && query.data === undefined));
-
-  // backendUnavailable: actor ready, not currently fetching, but still no data
-  const backendUnavailable =
-    timedOut ||
-    (isActorReady &&
-      query.fetchStatus === "idle" &&
-      query.status === "error" &&
-      !(
-        query.error instanceof Error &&
-        query.error.message === "actor_not_ready"
-      ));
-
-  const retryAdminCheck = () => {
-    setTimedOut(false);
-  };
-
   return {
-    isAdmin: query.data === true,
-    isLoading,
-    isFetched: isActorReady && query.status === "success",
-    backendUnavailable,
-    refetch: query.refetch,
-    retryAdminCheck,
+    isAdmin: isAuthenticated ? (data ?? false) : false,
+    isLoading: isAuthenticated && isLoading,
+    isFetched: isAuthenticated ? isFetched : true,
   };
 }

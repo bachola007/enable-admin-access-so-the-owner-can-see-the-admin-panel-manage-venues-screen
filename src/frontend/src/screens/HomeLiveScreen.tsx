@@ -40,7 +40,7 @@ export default function HomeLiveScreen({
   onNavigateToVenueList,
   onNavigateToVenueDetail,
 }: HomeLiveScreenProps) {
-  const { isAdmin } = useAdminRole();
+  const { isAdmin, isLoading: isAdminLoading } = useAdminRole();
 
   const {
     location,
@@ -50,12 +50,17 @@ export default function HomeLiveScreen({
     requestLocation,
   } = useUserLocation();
 
-  // Auto-request location on mount (non-admins only)
+  // Auto-request location on mount (non-admins only).
+  // Wait for the backend admin check to resolve before deciding: for an
+  // authenticated admin, isAdmin starts false while the check is in flight, so
+  // requesting location here would fire prematurely. Gating on isAdminLoading
+  // keeps the decision from being made before the admin status is known.
   useEffect(() => {
+    if (isAdminLoading) return;
     if (!isAdmin && !hasAttempted && !locationLoading) {
       requestLocation();
     }
-  }, [isAdmin, hasAttempted, locationLoading, requestLocation]);
+  }, [isAdmin, isAdminLoading, hasAttempted, locationLoading, requestLocation]);
 
   const { data: nearbyVenues = [] } = useNearbyVenues(
     location?.latitude ?? null,
@@ -84,10 +89,12 @@ export default function HomeLiveScreen({
           <div className="w-20 h-20 rounded-full bg-primary/20 border-2 border-primary/40 flex items-center justify-center mx-auto mb-4 shadow-lg">
             <Radio className="w-10 h-10 text-primary" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">
             Mawalking Radio
           </h1>
-          <p className="text-sm text-white/70 mt-1">Live Rhumba Music</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Live Rhumba Music
+          </p>
         </div>
 
         {/* Live Badge */}
@@ -113,10 +120,12 @@ export default function HomeLiveScreen({
         <div className="w-full max-w-xs mb-6">
           <TrackTitleMarquee
             title={trackTitle}
-            className="text-lg font-bold text-white mb-1"
+            className="text-lg font-bold text-foreground mb-1"
             speed={50}
           />
-          <p className="text-sm text-white/70 truncate mt-1">{artistName}</p>
+          <p className="text-sm text-muted-foreground truncate mt-1">
+            {artistName}
+          </p>
         </div>
 
         {/* Main Play/Pause Button — white for visibility */}
@@ -148,7 +157,7 @@ export default function HomeLiveScreen({
           </button>
         </div>
 
-        <p className="text-sm text-white/60 font-medium">
+        <p className="text-sm text-muted-foreground font-medium">
           {isPlaying ? "Now streaming live" : "Tap to play live Rhumba"}
         </p>
       </section>
@@ -156,7 +165,9 @@ export default function HomeLiveScreen({
       {/* Nearby Venues Section */}
       <section className="px-4 pb-36">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-bold text-white">Rhumba Near You</h2>
+          <h2 className="text-base font-bold text-foreground">
+            Rhumba Near You
+          </h2>
           <button
             type="button"
             onClick={onNavigateToVenueList}
@@ -181,10 +192,10 @@ export default function HomeLiveScreen({
                   aria-hidden="true"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-white mb-1">
+                  <p className="text-sm font-semibold text-foreground mb-1">
                     Find venues near you
                   </p>
-                  <p className="text-xs text-white/70 mb-3">
+                  <p className="text-xs text-muted-foreground mb-3">
                     We use your location to recommend nearby Rhumba venues and
                     events.
                   </p>
@@ -234,10 +245,10 @@ export default function HomeLiveScreen({
               data-ocid="home.venues_empty_state"
             >
               <MapPin
-                className="w-8 h-8 text-white/40 mx-auto mb-2"
+                className="w-8 h-8 text-muted-foreground mx-auto mb-2"
                 aria-hidden="true"
               />
-              <p className="text-sm text-white/70">
+              <p className="text-sm text-muted-foreground">
                 {isAdmin
                   ? "No venues found."
                   : "No Rhumba venues found nearby."}

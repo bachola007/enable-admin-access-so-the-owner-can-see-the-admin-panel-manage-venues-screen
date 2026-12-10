@@ -69,7 +69,7 @@ export function CastControl({ streamUrl, nowPlaying }: CastControlProps) {
       className={`btn-touch-target transition-all duration-200 hover:scale-110 active:scale-95 ${
         isCasting
           ? "text-accent hover:text-accent/80"
-          : "text-white hover:text-white/80 hover:bg-white/10 active:bg-white/20"
+          : "text-foreground hover:text-foreground/80 hover:bg-white/10 active:bg-white/20"
       }`}
       title={isCasting ? "Disconnect from Chromecast" : "Cast to Chromecast"}
     >

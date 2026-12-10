@@ -1,8 +1,13 @@
 import { Toaster } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, Shield } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as audioManager from "./audio/audioManager";
+import { useAdminRole } from "./hooks/useAdminRole";
+import {
+  InternetIdentityProvider,
+  useInternetIdentity,
+} from "./hooks/useInternetIdentity";
 
 // Minimal local Venue type — full type lives in the backend module
 interface Venue {
@@ -22,6 +27,7 @@ import { useAppLifecyclePlaybackRecovery } from "./hooks/useAppLifecyclePlayback
 import { useBackgroundAudioHeartbeat } from "./hooks/useBackgroundAudioHeartbeat";
 import { useMediaSession } from "./hooks/useMediaSession";
 import { useNotifications } from "./hooks/useNotifications";
+import { usePhoneCallInterruption } from "./hooks/usePhoneCallInterruption";
 import { useNowPlaying, useStreamUrl } from "./hooks/useQueries";
 import { useStreamInterruptionRecovery } from "./hooks/useStreamInterruptionRecovery";
 import { useUserLocation } from "./hooks/useUserLocation";
@@ -38,15 +44,6 @@ import VenueDetailScreen from "./screens/VenueDetailScreen";
 import VenueSubmitScreen from "./screens/VenueSubmitScreen";
 import VenuesListScreen from "./screens/VenuesListScreen";
 import type { Show } from "./types/schedule";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
 
 type View =
   | "home"
@@ -77,6 +74,10 @@ function AppContent() {
   // Whether to show a "Resume playback?" prompt on first load
   const [showResumePrompt, setShowResumePrompt] = useState(false);
 
+  // Authentication + admin status (backend-authoritative via checkIsAdmin)
+  const { isAuthenticated } = useInternetIdentity();
+  const { isAdmin, isLoading: isAdminLoading } = useAdminRole();
+
   // Backend health check — proactive, non-blocking, 5s timeout
   const { actor } = useActor();
   const [_backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
@@ -97,9 +98,7 @@ function AppContent() {
           }),
         ]);
         if (!cancelled)
-          setBackendHealthy(
-            result === true || result === "ok" || result === undefined,
-          );
+          setBackendHealthy(result === true || result === undefined);
       } catch {
         if (!cancelled) setBackendHealthy(false);
       } finally {
@@ -208,6 +207,7 @@ function AppContent() {
     notificationPermission,
     dismissNotification,
     requestPermission,
+    showTrackChange,
   } = useNotifications(nowPlaying);
 
   // Venue proximity push notifications
@@ -243,6 +243,8 @@ function AppContent() {
             `\u{1F3B5} Now playing: ${title}${artist ? ` - ${artist}` : ""}`,
             { duration: 6000 },
           );
+          // Surface the in-app banner when the server-driven push arrives.
+          showTrackChange(title, artist);
         }
       }
     };
@@ -250,7 +252,7 @@ function AppContent() {
     navigator.serviceWorker.addEventListener("message", handleSwMessage);
     return () =>
       navigator.serviceWorker.removeEventListener("message", handleSwMessage);
-  }, []);
+  }, [showTrackChange]);
 
   // -------------------------------------------------------------------------
   // Recovery hooks — all use audioManager internally
@@ -262,6 +264,11 @@ function AppContent() {
       if (userWantsToPlay) setPlaybackState("reconnecting");
     },
   });
+
+  // Phone-call / audio-focus-loss interruption handling
+  // Must be wired before useStreamInterruptionRecovery so the external-
+  // interruption flag is set before the recovery hook's pause handler fires.
+  usePhoneCallInterruption({ userWantsToPlay });
 
   useStreamInterruptionRecovery({
     userWantsToPlay,
@@ -506,7 +513,14 @@ function AppContent() {
       )}
 
       {currentView === "admin-venues" && (
-        <AdminVenuesScreen onBack={() => handleNavigate("settings")} />
+        <AdminRouteGuard
+          isAuthenticated={isAuthenticated}
+          isAdmin={isAdmin}
+          isAdminLoading={isAdminLoading}
+          onGoToSettings={() => handleNavigate("settings")}
+        >
+          <AdminVenuesScreen onBack={() => handleNavigate("settings")} />
+        </AdminRouteGuard>
       )}
 
       {/* Persistent UI */}
@@ -523,12 +537,117 @@ function AppContent() {
   );
 }
 
+/**
+ * AdminRouteGuard — route protection for the admin-venues view.
+ *
+ * - Not authenticated → redirect to login (settings/home).
+ * - Authenticated but admin check still loading → loading state.
+ * - Authenticated but not admin → unauthorized state.
+ * - Authenticated as admin → render the admin screen.
+ *
+ * The backend independently enforces admin authorization server-side; this
+ * guard only controls what the frontend renders.
+ */
+function AdminRouteGuard({
+  isAuthenticated,
+  isAdmin,
+  isAdminLoading,
+  onGoToSettings,
+  children,
+}: {
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  isAdminLoading: boolean;
+  onGoToSettings: () => void;
+  children: React.ReactNode;
+}) {
+  // Not authenticated → redirect to login (settings)
+  if (!isAuthenticated) {
+    return (
+      <main className="flex flex-col min-h-screen w-full">
+        <div className="flex flex-col items-center justify-center flex-1 px-4 py-16 text-center">
+          <div className="w-16 h-16 rounded-full bg-red-900/30 flex items-center justify-center mb-4">
+            <Shield className="w-8 h-8 text-destructive" aria-hidden="true" />
+          </div>
+          <h2 className="text-xl font-bold text-foreground mb-2">
+            Login Required
+          </h2>
+          <p className="text-muted-foreground text-sm mb-6">
+            Please log in with Internet Identity in Settings to access the Admin
+            Panel.
+          </p>
+          <button
+            type="button"
+            onClick={onGoToSettings}
+            data-ocid="admin.guard.login_button"
+            className="min-h-[44px] px-6 rounded-xl bg-primary text-primary-foreground font-semibold text-sm btn-press"
+          >
+            Go to Settings
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  // Authenticated but admin check still loading
+  if (isAdminLoading) {
+    return (
+      <main className="flex flex-col min-h-screen w-full">
+        <div
+          className="flex flex-col items-center justify-center flex-1 px-4 py-16"
+          data-ocid="admin.guard.loading_state"
+        >
+          <Loader2
+            className="w-10 h-10 text-primary animate-spin mb-4"
+            aria-hidden="true"
+          />
+          <p className="text-muted-foreground text-sm">
+            Checking admin access…
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  // Authenticated but not admin → unauthorized
+  if (!isAdmin) {
+    return (
+      <main className="flex flex-col min-h-screen w-full">
+        <div
+          className="flex flex-col items-center justify-center flex-1 px-4 py-16 text-center"
+          data-ocid="admin.guard.unauthorized_state"
+        >
+          <div className="w-16 h-16 rounded-full bg-red-900/30 flex items-center justify-center mb-4">
+            <Shield className="w-8 h-8 text-destructive" aria-hidden="true" />
+          </div>
+          <h2 className="text-xl font-bold text-foreground mb-2">
+            Unauthorized
+          </h2>
+          <p className="text-muted-foreground text-sm mb-6">
+            Your account does not have admin access to this panel.
+          </p>
+          <button
+            type="button"
+            onClick={onGoToSettings}
+            data-ocid="admin.guard.back_button"
+            className="min-h-[44px] px-6 rounded-xl bg-secondary text-foreground font-semibold text-sm btn-press"
+          >
+            Back to Settings
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  return <>{children}</>;
+}
+
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <InternetIdentityProvider>
       <AppContent />
-      <Toaster />
-    </QueryClientProvider>
+      <Toaster theme="dark" />
+    </InternetIdentityProvider>
   );
 }
 

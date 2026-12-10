@@ -15,6 +15,23 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const DISMISS_KEY = "pwa-install-dismissed";
+const IOS_DISMISS_KEY = "pwa-ios-guide-dismissed";
+const ANDROID_DISMISS_KEY = "pwa-android-guide-dismissed";
+const DISMISS_COOLDOWN_DAYS = 7;
+
+function isRecentlyDismissed(key: string): boolean {
+  const stored = localStorage.getItem(key);
+  if (!stored) return false;
+  const dismissedTime = Number.parseInt(stored, 10);
+  const daysSince = (Date.now() - dismissedTime) / (1000 * 60 * 60 * 24);
+  return daysSince < DISMISS_COOLDOWN_DAYS;
+}
+
+function markDismissed(key: string) {
+  localStorage.setItem(key, Date.now().toString());
+}
+
 export default function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -35,7 +52,8 @@ export default function InstallPrompt() {
 
   useEffect(() => {
     const ios =
-      /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+      /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+      !(window as { MSStream?: unknown }).MSStream;
     setIsIOS(ios);
 
     const android = /Android/.test(navigator.userAgent);
@@ -50,70 +68,32 @@ export default function InstallPrompt() {
 
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as any).standalone === true ||
+      (window.navigator as { standalone?: boolean }).standalone === true ||
       document.referrer.includes("android-app://");
 
     setIsStandalone(standalone);
 
-    if (standalone) {
-      return;
-    }
-
-    const dismissed = localStorage.getItem("pwa-install-dismissed");
-    const iosGuideDismissed = localStorage.getItem("pwa-ios-guide-dismissed");
-    const androidGuideDismissed = localStorage.getItem(
-      "pwa-android-guide-dismissed",
-    );
-
-    if (dismissed) {
-      const dismissedTime = Number.parseInt(dismissed, 10);
-      const daysSinceDismissed =
-        (Date.now() - dismissedTime) / (1000 * 60 * 60 * 24);
-      if (daysSinceDismissed < 7) {
-        return;
-      }
-    }
+    if (standalone) return;
+    if (isRecentlyDismissed(DISMISS_KEY)) return;
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       const promptEvent = e as BeforeInstallPromptEvent;
       setDeferredPrompt(promptEvent);
-      setTimeout(() => {
-        setShowPrompt(true);
-      }, 3000);
+      setTimeout(() => setShowPrompt(true), 3000);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
-    if (ios && safari && !standalone) {
-      if (iosGuideDismissed) {
-        const dismissedTime = Number.parseInt(iosGuideDismissed, 10);
-        const daysSinceDismissed =
-          (Date.now() - dismissedTime) / (1000 * 60 * 60 * 24);
-        if (daysSinceDismissed < 7) {
-          return;
-        }
-      }
-      setTimeout(() => {
-        setShowIOSGuide(true);
-      }, 4000);
+    if (ios && safari && !isRecentlyDismissed(IOS_DISMISS_KEY)) {
+      setTimeout(() => setShowIOSGuide(true), 4000);
     }
 
-    if (android && chrome && !standalone) {
-      if (androidGuideDismissed) {
-        const dismissedTime = Number.parseInt(androidGuideDismissed, 10);
-        const daysSinceDismissed =
-          (Date.now() - dismissedTime) / (1000 * 60 * 60 * 24);
-        if (daysSinceDismissed < 7) {
-          return;
-        }
-      }
-      setTimeout(() => {
-        setShowAndroidGuide(true);
-      }, 5000);
+    if (android && chrome && !isRecentlyDismissed(ANDROID_DISMISS_KEY)) {
+      setTimeout(() => setShowAndroidGuide(true), 5000);
     }
 
-    if (!ios && !android && !standalone) {
+    if (!ios && !android) {
       setTimeout(() => {
         const manifestLink = document.querySelector('link[rel="manifest"]');
         if (manifestLink && "serviceWorker" in navigator) {
@@ -133,7 +113,7 @@ export default function InstallPrompt() {
   const handleInstallClick = async () => {
     if (isIOS && isSafari) {
       toast.info(
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 text-foreground">
           <Share className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold mb-1">Install on iOS:</p>
@@ -151,7 +131,7 @@ export default function InstallPrompt() {
 
     if (isAndroid && isChrome && !deferredPrompt) {
       toast.info(
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 text-foreground">
           <MoreVertical className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold mb-1">Install on Android:</p>
@@ -185,7 +165,7 @@ export default function InstallPrompt() {
     }
 
     toast.info(
-      <div>
+      <div className="text-foreground">
         <p className="font-semibold mb-1">Install this app:</p>
         <p className="text-sm">
           Look for the install option in your browser's menu (usually under
@@ -225,27 +205,28 @@ export default function InstallPrompt() {
 
   const handleDismiss = () => {
     setShowPrompt(false);
-    localStorage.setItem("pwa-install-dismissed", Date.now().toString());
+    markDismissed(DISMISS_KEY);
   };
 
   const handleIOSGuideDismiss = () => {
     setShowIOSGuide(false);
-    localStorage.setItem("pwa-ios-guide-dismissed", Date.now().toString());
+    markDismissed(IOS_DISMISS_KEY);
   };
 
   const handleAndroidGuideDismiss = () => {
     setShowAndroidGuide(false);
-    localStorage.setItem("pwa-android-guide-dismissed", Date.now().toString());
+    markDismissed(ANDROID_DISMISS_KEY);
   };
 
-  if (isStandalone) {
-    return null;
-  }
+  if (isStandalone) return null;
 
   // iOS-specific installation guide banner
   if (showIOSGuide && isIOS && isSafari) {
     return (
-      <div className="fixed top-0 left-0 right-0 z-50 animate-in fade-in slide-in-from-top-4 duration-700">
+      <div
+        className="fixed top-0 left-0 right-0 z-50 animate-in fade-in slide-in-from-top-4 duration-700"
+        data-ocid="install_prompt.ios.banner"
+      >
         <div className="bg-gradient-to-r from-radio-start to-radio-end text-white shadow-xl">
           <div className="max-w-4xl mx-auto px-3 py-3 xs:px-4 xs:py-4 sm:py-4">
             <div className="flex items-start gap-2 xs:gap-3">
@@ -315,6 +296,7 @@ export default function InstallPrompt() {
                     <button
                       type="button"
                       onClick={handleShareUrl}
+                      data-ocid="install_prompt.ios.share_button"
                       className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/20 hover:bg-white/30 active:bg-white/40 transition-all duration-200 text-white text-[10px] xs:text-xs font-semibold"
                     >
                       {urlCopied ? (
@@ -333,6 +315,8 @@ export default function InstallPrompt() {
               <button
                 type="button"
                 onClick={handleIOSGuideDismiss}
+                data-ocid="install_prompt.ios.close_button"
+                aria-label="Dismiss install guide"
                 className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-white hover:bg-white/20 active:bg-white/30 transition-all duration-200 hover:scale-110 active:scale-95"
               >
                 <X className="w-4 h-4 xs:w-5 xs:h-5 text-white" />
@@ -347,7 +331,10 @@ export default function InstallPrompt() {
   // Android-specific installation guide banner
   if (showAndroidGuide && isAndroid && isChrome) {
     return (
-      <div className="fixed top-0 left-0 right-0 z-50 animate-in fade-in slide-in-from-top-4 duration-700">
+      <div
+        className="fixed top-0 left-0 right-0 z-50 animate-in fade-in slide-in-from-top-4 duration-700"
+        data-ocid="install_prompt.android.banner"
+      >
         <div className="bg-gradient-to-r from-radio-start to-radio-end text-white shadow-xl">
           <div className="max-w-4xl mx-auto px-3 py-3 xs:px-4 xs:py-4 sm:py-4">
             <div className="flex items-start gap-2 xs:gap-3">
@@ -414,6 +401,7 @@ export default function InstallPrompt() {
                     <button
                       type="button"
                       onClick={handleShareUrl}
+                      data-ocid="install_prompt.android.share_button"
                       className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/20 hover:bg-white/30 active:bg-white/40 transition-all duration-200 text-white text-[10px] xs:text-xs font-semibold"
                     >
                       {urlCopied ? (
@@ -432,6 +420,8 @@ export default function InstallPrompt() {
               <button
                 type="button"
                 onClick={handleAndroidGuideDismiss}
+                data-ocid="install_prompt.android.close_button"
+                aria-label="Dismiss install guide"
                 className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-white hover:bg-white/20 active:bg-white/30 transition-all duration-200 hover:scale-110 active:scale-95"
               >
                 <X className="w-4 h-4 xs:w-5 xs:h-5 text-white" />
@@ -446,8 +436,11 @@ export default function InstallPrompt() {
   // Generic install prompt (desktop or when beforeinstallprompt fires)
   if (showPrompt) {
     return (
-      <div className="fixed bottom-20 left-4 right-4 z-50 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="bg-card/95 backdrop-blur-md border border-white/20 rounded-lg shadow-2xl p-4 max-w-md mx-auto">
+      <div
+        className="fixed bottom-20 left-4 right-4 z-50 animate-in fade-in slide-in-from-bottom-4 duration-500"
+        data-ocid="install_prompt.generic.banner"
+      >
+        <div className="bg-card/95 backdrop-blur-md border border-border rounded-lg shadow-2xl p-4 max-w-md mx-auto">
           <div className="flex items-start gap-3">
             <div className="flex-shrink-0">
               <Smartphone className="w-6 h-6 text-accent" />
@@ -462,7 +455,7 @@ export default function InstallPrompt() {
               </p>
 
               {/* Shareable URL */}
-              <div className="mb-3 bg-white/5 border border-white/10 rounded-lg p-2.5">
+              <div className="mb-3 bg-muted/40 border border-border rounded-lg p-2.5">
                 <p className="text-xs text-muted-foreground mb-1.5 font-medium">
                   Share with friends:
                 </p>
@@ -473,6 +466,7 @@ export default function InstallPrompt() {
                   <button
                     type="button"
                     onClick={handleShareUrl}
+                    data-ocid="install_prompt.generic.copy_button"
                     className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-accent/20 hover:bg-accent/30 transition-all duration-200 text-accent text-xs font-semibold"
                   >
                     {urlCopied ? (
@@ -492,15 +486,17 @@ export default function InstallPrompt() {
                 <button
                   type="button"
                   onClick={handleInstallClick}
-                  className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-accent hover:bg-accent/90 text-white font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95"
+                  data-ocid="install_prompt.generic.install_button"
+                  className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-accent hover:bg-accent/90 text-accent-foreground font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95"
                 >
-                  <Download className="w-4 h-4 text-white" />
-                  <span className="text-white">Install</span>
+                  <Download className="w-4 h-4" />
+                  <span>Install</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="flex-1 min-h-[44px] px-4 py-2 rounded-lg border border-white/30 bg-white/10 text-white font-medium text-sm transition-all duration-200 hover:scale-105 active:scale-95 hover:bg-white/20"
+                  data-ocid="install_prompt.generic.dismiss_button"
+                  className="flex-1 min-h-[44px] px-4 py-2 rounded-lg border border-border bg-secondary text-foreground font-medium text-sm transition-all duration-200 hover:scale-105 active:scale-95 hover:bg-secondary/80"
                 >
                   Not Now
                 </button>
@@ -509,9 +505,11 @@ export default function InstallPrompt() {
             <button
               type="button"
               onClick={handleDismiss}
-              className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-all duration-200 hover:scale-110 active:scale-95"
+              data-ocid="install_prompt.generic.close_button"
+              aria-label="Dismiss install prompt"
+              className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-all duration-200 hover:scale-110 active:scale-95"
             >
-              <X className="w-4 h-4 text-white" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

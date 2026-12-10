@@ -1,19 +1,27 @@
 import { ChevronRight, MapPin, Navigation, Phone } from "lucide-react";
-import React from "react";
 import type { Venue } from "../../types/Venue";
 import { buildDirectionsLink, buildPhoneLink } from "./venueLinks";
 
 interface VenueCardProps {
   venue: Venue;
+  /** Distance in kilometers from the user — converted to miles for display. */
   distanceKm?: number;
   onDetailsClick?: () => void;
 }
 
+/** Convert kilometers to a compact miles label. */
 function formatDistance(km: number): string {
   const miles = km * 0.621371;
   return miles < 10 ? `${miles.toFixed(1)} mi` : `${Math.round(miles)} mi`;
 }
 
+/**
+ * VenueCard — compact venue summary used in the venues list grid.
+ *
+ * Layout: name + distance badge → address → description (clamped) →
+ * Call / Directions / Details action row. Phone + directions links open
+ * native handlers; Details invokes the parent's navigation callback.
+ */
 export default function VenueCard({
   venue,
   distanceKm,
@@ -25,10 +33,10 @@ export default function VenueCard({
   return (
     <article className="glass-card rounded-xl overflow-hidden">
       <div className="p-4">
-        {/* Header */}
+        {/* Header: name + distance */}
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex-1 min-w-0">
-            <h3 className="text-base font-bold text-white leading-tight">
+            <h3 className="text-base font-bold text-foreground leading-tight">
               {venue.name}
             </h3>
             {distanceKm !== undefined && (
@@ -52,17 +60,18 @@ export default function VenueCard({
         {/* Address */}
         <div className="flex items-start gap-1.5 mb-2">
           <MapPin
-            className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0 mt-0.5"
+            className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <p className="text-xs text-zinc-300 leading-snug">
-            {venue.address.street}, {venue.address.city}, {venue.address.state}
+          <p className="text-xs text-muted-foreground leading-snug">
+            {venue.address?.street ?? ""}, {venue.address?.city ?? ""},{" "}
+            {venue.address?.state ?? ""}
           </p>
         </div>
 
         {/* Description */}
         {venue.description && (
-          <p className="text-xs text-zinc-300 line-clamp-2 mb-3">
+          <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
             {venue.description}
           </p>
         )}
@@ -79,7 +88,7 @@ export default function VenueCard({
                 className="w-4 h-4 text-primary flex-shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-xs font-medium text-white">Call</span>
+              <span className="text-xs font-medium text-foreground">Call</span>
             </a>
           )}
           <a
@@ -93,7 +102,9 @@ export default function VenueCard({
               className="w-4 h-4 text-primary flex-shrink-0"
               aria-hidden="true"
             />
-            <span className="text-xs font-medium text-white">Directions</span>
+            <span className="text-xs font-medium text-foreground">
+              Directions
+            </span>
           </a>
           {onDetailsClick && (
             <button

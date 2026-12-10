@@ -41,7 +41,19 @@ function createAudioElement(): HTMLAudioElement {
   el.src = STREAM_URL;
 
   // Attach directly to body so it survives React tree re-renders / unmounts
-  document.body.appendChild(el);
+  // Guard: only append if document.body exists (it may be null if called before DOMContentLoaded)
+  if (document.body) {
+    document.body.appendChild(el);
+  } else {
+    // Fallback: append once body is available
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        document.body.appendChild(el);
+      },
+      { once: true },
+    );
+  }
 
   return el;
 }
@@ -53,21 +65,10 @@ function getOrCreateAudio(): HTMLAudioElement {
   return _audio;
 }
 
-// Lazily initialise once the DOM is ready (module is imported inside a browser)
-if (typeof document !== "undefined") {
-  // Wait for DOMContentLoaded if DOM is not ready yet
-  if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        getOrCreateAudio();
-      },
-      { once: true },
-    );
-  } else {
-    getOrCreateAudio();
-  }
-}
+// NOTE: Do NOT call getOrCreateAudio() at module evaluation time.
+// The audio element is created lazily on first use (inside a React useEffect
+// after the component tree has mounted). Calling document.body.appendChild()
+// at module load time can crash React startup if document.body is null.
 
 // --------------------------------------------------------------------------
 // State tracking

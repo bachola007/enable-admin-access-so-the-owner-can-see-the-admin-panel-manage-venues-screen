@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useActor } from "./useActor";
+import { useInternetIdentity } from "./useInternetIdentity";
 import { useServiceWorkerRegistration } from "./useServiceWorkerRegistration";
 
 interface PushSubscriptionState {
   isSubscribed: boolean;
   isSubscribing: boolean;
+  isDisabling: boolean;
   error: string | null;
   subscription: PushSubscription | null;
   diagnostics: {
@@ -15,11 +17,16 @@ interface PushSubscriptionState {
 }
 
 export function usePushSubscription() {
-  const { actor } = useActor();
+  const { identity, isAuthenticated } = useInternetIdentity();
+  // Pass the logged-in identity into useActor() so backend calls
+  // (storePushSubscription / setPushEnabled / getPushSubscriptionState) run as
+  // the caller, not as an anonymous actor. This mirrors useAdminRole().
+  const { actor } = useActor(isAuthenticated ? identity : undefined);
   const { registration, isReady } = useServiceWorkerRegistration();
   const [state, setState] = useState<PushSubscriptionState>({
     isSubscribed: false,
     isSubscribing: false,
+    isDisabling: false,
     error: null,
     subscription: null,
     diagnostics: null,
@@ -40,9 +47,26 @@ export function usePushSubscription() {
           await registration.pushManager.getSubscription();
         const permission = Notification.permission;
 
+        // The backend is authoritative for whether THIS user has an active
+        // subscription. getPushSubscriptionState() reflects the caller's own
+        // subscription (not the global getPushEnabled() flag), so one user's
+        // enable/disable never affects another user's UI. Only query the
+        // backend when the user is logged in — anonymous callers would trap.
+        let backendSubscribed = false;
+        if (actor && isAuthenticated) {
+          try {
+            backendSubscribed = await actor.getPushSubscriptionState();
+          } catch {
+            // ignore — fall back to local subscription state
+          }
+        }
+
         setState((prev) => ({
           ...prev,
-          isSubscribed: !!existingSubscription && permission === "granted",
+          isSubscribed:
+            !!existingSubscription &&
+            permission === "granted" &&
+            backendSubscribed,
           subscription: existingSubscription,
           diagnostics: {
             swReady: isReady,
@@ -54,6 +78,7 @@ export function usePushSubscription() {
         console.log("[Push] Existing subscription check:", {
           hasSubscription: !!existingSubscription,
           permission,
+          backendSubscribed,
         });
       } catch (error) {
         console.warn("[Push] Failed to check existing subscription:", error);
@@ -69,7 +94,7 @@ export function usePushSubscription() {
     };
 
     checkExistingSubscription();
-  }, [isSupported, isReady, registration]);
+  }, [isSupported, isReady, registration, actor, isAuthenticated]);
 
   const subscribe = useCallback(async () => {
     if (!isSupported) {
@@ -96,6 +121,15 @@ export function usePushSubscription() {
       return false;
     }
 
+    if (!isAuthenticated) {
+      setState((prev) => ({
+        ...prev,
+        error:
+          "You must be logged in to enable track notifications. Please sign in with Internet Identity first.",
+      }));
+      return false;
+    }
+
     setState((prev) => ({ ...prev, isSubscribing: true, error: null }));
 
     try {
@@ -106,6 +140,7 @@ export function usePushSubscription() {
         setState({
           isSubscribed: false,
           isSubscribing: false,
+          isDisabling: false,
           error:
             "Notification permission denied. Please enable notifications in your browser settings.",
           subscription: null,
@@ -118,15 +153,19 @@ export function usePushSubscription() {
         return false;
       }
 
+      // Fetch the public VAPID key from the backend — never hardcode it.
+      const vapidPublicKey = await actor.getVapidPublicKey();
+      if (!vapidPublicKey) {
+        throw new Error(
+          "The backend did not return a VAPID public key. Please try again.",
+        );
+      }
+
       // Check for existing subscription
       let subscription = await registration.pushManager.getSubscription();
 
       if (!subscription) {
-        // Create new subscription
-        // Using a public VAPID key - in production, this should be your actual VAPID public key
-        const vapidPublicKey =
-          "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
-
+        // Create new subscription using the backend-provided public VAPID key
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(
@@ -150,9 +189,10 @@ export function usePushSubscription() {
         throw new Error("Invalid subscription data");
       }
 
-      // Store subscription in backend
+      // Store subscription in backend and mark notifications enabled
       try {
         await actor.storePushSubscription(endpoint, auth, p256dh);
+        await actor.setPushEnabled(true);
         console.log("[Push] Subscription stored in backend");
       } catch (backendError: any) {
         // Handle authorization errors gracefully
@@ -167,6 +207,7 @@ export function usePushSubscription() {
       setState({
         isSubscribed: true,
         isSubscribing: false,
+        isDisabling: false,
         error: null,
         subscription,
         diagnostics: {
@@ -183,6 +224,7 @@ export function usePushSubscription() {
         ...prev,
         isSubscribed: false,
         isSubscribing: false,
+        isDisabling: false,
         error:
           error.message ||
           "Failed to subscribe to push notifications. Please try again.",
@@ -194,18 +236,36 @@ export function usePushSubscription() {
       }));
       return false;
     }
-  }, [isSupported, isReady, registration, actor]);
+  }, [isSupported, isReady, registration, actor, isAuthenticated]);
 
   const unsubscribe = useCallback(async () => {
-    if (!state.subscription) {
-      return true;
-    }
+    setState((prev) => ({ ...prev, isDisabling: true, error: null }));
 
     try {
-      await state.subscription.unsubscribe();
+      // Deactivate on the backend first so the server stops sending pushes.
+      // Only remove THIS caller's subscription — do NOT flip the global
+      // setPushEnabled(false) flag, which would stop push delivery for ALL
+      // users and flip other users' UI to Off.
+      if (actor) {
+        // Remove the caller's subscription from the backend map so a disabled
+        // user's subscription is actually deactivated and will not receive
+        // pushes.
+        try {
+          await actor.removePushSubscription();
+        } catch {
+          // ignore — still unsubscribe locally
+        }
+      }
+
+      // Unsubscribe locally if a subscription exists.
+      if (state.subscription) {
+        await state.subscription.unsubscribe();
+      }
+
       setState({
         isSubscribed: false,
         isSubscribing: false,
+        isDisabling: false,
         error: null,
         subscription: null,
         diagnostics: state.diagnostics
@@ -220,21 +280,23 @@ export function usePushSubscription() {
       console.error("[Push] Unsubscribe failed:", error);
       setState((prev) => ({
         ...prev,
+        isDisabling: false,
         error: error.message || "Failed to unsubscribe",
       }));
       return false;
     }
-  }, [state.subscription, state.diagnostics]);
+  }, [state.subscription, state.diagnostics, actor]);
 
   return {
     ...state,
     isSupported,
+    isAuthenticated,
     subscribe,
     unsubscribe,
   };
 }
 
-// Helper function to convert VAPID key
+// Helper function to convert the base64url VAPID public key to a Uint8Array
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
